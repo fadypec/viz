@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Visualizations — Dr Paul-Enguerrand Fady</title>
+<style>
+  :root {
+    --blue: #1B3A5C;
+    --teal: #2A9D8F;
+    --bg: #f8f9fa;
+    --card-bg: #fff;
+    --text: #2d3436;
+    --muted: #636e72;
+    --border: #dfe6e9;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 60px 20px;
+  }
+  h1 {
+    font-size: 28px;
+    color: var(--blue);
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 40px;
+    text-align: center;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    max-width: 960px;
+    width: 100%;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    text-decoration: none;
+    color: var(--text);
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .card:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
+  }
+  .card h2 {
+    font-size: 18px;
+    color: var(--blue);
+    margin-bottom: 8px;
+  }
+  .card p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .card .tag {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: #e8f5f3;
+    color: var(--teal);
+    font-weight: 600;
+  }
+  footer {
+    margin-top: 60px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  footer a { color: var(--blue); }
+</style>
+</head>
+<body>
+  <h1>Interactive Visualizations</h1>
+  <p class="subtitle">Data-driven tools and dashboards for biosecurity policy research</p>
+
+  <div class="grid">
+    <a class="card" href="/cba/">
+      <h2>Cost-Benefit Analysis of Synthetic Nucleic Acid Screening</h2>
+      <p>20 interactive visualizations exploring the costs, benefits, risks, and sensitivity analysis of mandatory screening policy for the UK.</p>
+      <span class="tag">CLTR 2025</span>
+    </a>
+
+    <a class="card" href="/mirrorgaps/">
+      <h2>Mirror Life Evidence Gaps</h2>
+      <p>Interactive explorer of evidence gaps in mirror biology research and risk assessment.</p>
+      <span class="tag">Research Tool</span>
+    </a>
+
+    <a class="card" href="/snas/">
+      <h2>UK Screening Guidance — Biological Agents Explorer</h2>
+      <p>Interactive tool for exploring the UK's screening guidance on synthetic nucleic acids and biological agents.</p>
+      <span class="tag">Policy Tool</span>
+    </a>
+  </div>
+
+  <footer>
+    <a href="https://www.fady.phd">Dr Paul-Enguerrand Fady</a> &middot; The Centre for Long-Term Resilience
+  </footer>
+</body>
+</html>
