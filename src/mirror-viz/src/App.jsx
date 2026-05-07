@@ -48,7 +48,7 @@ export default function App() {
             Mirror Life Evidence Gaps
           </h1>
           <p style={{ fontSize: 13, color: t.textMuted, margin: '0 0 14px' }}>
-            Consolidated from the 2024 Technical Report &mdash; CLTR
+            Consolidated by the <a href="https://www.longtermresilience.org/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>Centre for Long-Term Resilience</a> from the <em><a href="https://stacks.stanford.edu/file/druid:cv716pj4036/Technical%20Report%20on%20Mirror%20Bacteria%20Feasibility%20and%20Risks.pdf" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>Technical Report on Mirror Bacteria: Feasibility and Risks</a></em> (2024)
           </p>
         </div>
         <button
