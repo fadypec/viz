@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-accelerated discovery vs the invariant clinic</title>
+<meta name="description" content="AI can collapse drug discovery toward a single day — but safety, efficacy, regulatory and manufacturing timelines are gated by biology and statute, not compute. An interactive look at how much (and how little) that saves end-to-end.">
+<link rel="canonical" href="https://viz.fady.phd/invariant">
+<meta name="theme-color" content="#4A31E6">
+<meta property="og:title" content="AI-accelerated discovery vs the invariant clinic">
+<meta property="og:description" content="Drag the control: watch discovery collapse while the clock to the clinic barely moves.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://viz.fady.phd/invariant">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI-accelerated discovery vs the invariant clinic">
+<meta name="twitter:description" content="Drag the control: watch discovery collapse while the clock to the clinic barely moves.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171E'/%3E%3Crect x='6' y='10' width='9' height='5' rx='2' fill='%236E59F2'/%3E%3Crect x='6' y='18' width='20' height='5' rx='2' fill='%238A94A3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4F5F7; --panel:#FFFFFF;
+    --ink:#14171E; --ink-2:#4B5563; --ink-3:#79818E;
+    --line:#E3E6EB; --line-2:#CBD0D9; --grid:#E7E9EE;
+
+    --disc:#4A31E6; --disc-soft:#6E59F2; --disc-bg:#ECE9FD; --disc-line:#4A31E6;
+
+    --inv-1:#AAB2BF;  /* preclinical  (dark text) */
+    --inv-2:#8A94A3;  /* phase 1      (dark text) */
+    --inv-3:#5A6579;  /* phase 2      (white text) */
+    --inv-4:#454F63;  /* phase 3      (white text) */
+    --inv-5:#343C4C;  /* regulatory   (white text) */
+    --mfg:#B0895A;    /* manufacturing(dark text) */
+
+    --serif:"Newsreader",Georgia,serif;
+    --sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;
+
+    --maxw:960px;
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--sans); font-size:16px; line-height:1.55;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+    padding:clamp(20px,4vw,56px) clamp(16px,4vw,40px) 72px;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto}
+
+  /* ---------- header ---------- */
+  .eyebrow{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--disc); font-weight:500;
+    display:flex; align-items:center; gap:10px; margin:0 0 18px;
+  }
+  .eyebrow::before{content:""; width:26px; height:1.5px; background:var(--disc); display:inline-block}
+
+  h1{
+    font-family:var(--serif); font-weight:500; font-size:clamp(30px,5.4vw,52px);
+    line-height:1.06; letter-spacing:-.012em; margin:0 0 20px; max-width:19ch;
+  }
+  h1 em{font-style:italic; color:var(--disc)}
+
+  .lede{
+    font-size:clamp(15.5px,1.9vw,18px); color:var(--ink-2); max-width:62ch;
+    margin:0 0 6px;
+  }
+  .lede strong{color:var(--ink); font-weight:600}
+  .note-illus{
+    font-family:var(--mono); font-size:11.5px; color:var(--ink-3);
+    letter-spacing:.02em; margin:14px 0 0;
+  }
+
+  hr.rule{border:0; border-top:1px solid var(--line); margin:34px 0}
+
+  /* ---------- control ---------- */
+  .control{ margin:30px 0 8px; }
+  .control-head{
+    display:flex; justify-content:space-between; align-items:baseline;
+    gap:16px; flex-wrap:wrap; margin-bottom:16px;
+  }
+  .control-label{
+    font-family:var(--serif); font-size:19px; font-weight:500; color:var(--ink);
+    letter-spacing:-.005em;
+  }
+  .readout{
+    font-family:var(--mono); font-size:14px; color:var(--ink);
+  }
+  .readout b{color:var(--disc); font-weight:500}
+
+  .slider-shell{position:relative; padding:2px 0 2px}
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:6px;
+    background:linear-gradient(90deg,var(--disc) 0%, var(--disc-soft) 100%);
+    border-radius:999px; outline:none; margin:0; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:24px; height:24px;
+    border-radius:50%; background:var(--panel); border:2.5px solid var(--disc);
+    box-shadow:0 2px 8px rgba(74,49,230,.28); cursor:grab; margin-top:0;
+  }
+  input[type=range]::-webkit-slider-thumb:active{cursor:grabbing; transform:scale(1.06)}
+  input[type=range]::-moz-range-thumb{
+    width:24px; height:24px; border-radius:50%; background:var(--panel);
+    border:2.5px solid var(--disc); box-shadow:0 2px 8px rgba(74,49,230,.28); cursor:grab;
+  }
+  input[type=range]:focus-visible{ box-shadow:0 0 0 4px var(--disc-bg) }
+
+  .ticks{
+    position:relative; height:56px; margin-top:8px; font-family:var(--mono);
+    font-size:11px; color:var(--ink-3);
+  }
+  .tick{position:absolute; top:0; transform:translateX(-50%); text-align:center; max-width:150px; line-height:1.25}
+  .tick::before{content:""; position:absolute; top:-9px; left:50%; width:1px; height:6px; background:var(--line-2)}
+  .tick.edge-l{transform:translateX(0); text-align:left}
+  .tick.edge-l::before{left:0}
+  .tick.edge-r{transform:translateX(-100%); text-align:right}
+  .tick.edge-r::before{left:auto; right:0}
+  .tick .t-sub{color:var(--ink-3); opacity:.75; font-size:10px}
+
+  /* toggle */
+  .toggle-row{display:flex; align-items:center; gap:12px; margin-top:30px; flex-wrap:wrap}
+  .switch{position:relative; display:inline-flex; align-items:flex-start; cursor:pointer; user-select:none; gap:11px}
+  .switch input{position:absolute; opacity:0; width:0; height:0}
+  .track-sw{width:42px; height:24px; border-radius:999px; background:var(--line-2); transition:background .18s ease; flex:none; position:relative; margin-top:1px}
+  .track-sw::after{content:""; position:absolute; left:3px; top:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:transform .18s ease}
+  .switch input:checked + .track-sw{background:var(--mfg)}
+  .switch input:checked + .track-sw::after{transform:translateX(18px)}
+  .switch input:focus-visible + .track-sw{box-shadow:0 0 0 4px rgba(176,137,90,.22)}
+  .switch-label{font-size:13.5px; color:var(--ink-2); max-width:60ch}
+  .switch-label b{color:var(--ink); font-weight:600}
+
+  /* ---------- chart (the signature) ---------- */
+  .chart-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:clamp(18px,3vw,30px) clamp(16px,3vw,30px) clamp(16px,2.4vw,24px);
+    margin:26px 0 0; box-shadow:0 1px 2px rgba(20,23,30,.03);
+  }
+  .plot-scroll{ overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
+    margin:2px -4px 0; padding:4px 4px 6px; }
+  .plot{ position:relative; }   /* min-width set inline by JS */
+
+  .prow{ margin:0 0 20px; }
+  .prow-acc{ margin-bottom:48px; }
+  .prow-top{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0 0 7px; }
+  .prow-label{ font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); }
+  .prow-total{ font-family:var(--mono); font-size:13px; color:var(--ink); font-weight:500; white-space:nowrap; }
+  .prow-total.accent{ color:var(--disc); }
+
+  .track{ position:relative; }
+  .grid{ position:absolute; inset:0; pointer-events:none; z-index:0; }
+  .gridline{ position:absolute; top:-6px; bottom:-6px; width:1px; background:var(--grid); }
+  .gridline.zero{ background:var(--line-2); }
+
+  .bar{ position:relative; z-index:1; display:flex; width:100%; height:56px;
+    border-radius:8px; overflow:hidden; box-shadow:0 1px 2px rgba(20,23,30,.06); }
+  .seg{ position:relative; min-width:0; display:flex; flex-direction:column;
+    justify-content:center; align-items:flex-start; padding:0 7px; overflow:hidden;
+    transition:flex-grow .5s cubic-bezier(.4,0,.15,1); }
+  .seg + .seg{ box-shadow: inset 1px 0 0 rgba(255,255,255,.30); }
+  .seg-name{ display:block; width:100%; max-width:100%; font-size:10.5px; font-weight:600; line-height:1.12; letter-spacing:.002em; }
+  .seg-dur{ display:block; font-family:var(--mono); font-size:9.5px; line-height:1.25; opacity:.92; margin-top:1px; white-space:nowrap; }
+  .plot.no-anim .seg, .plot.no-anim .saved{ transition:none !important; }
+
+  .seg.discovery{ background:linear-gradient(120deg,var(--disc) 0%, var(--disc-soft) 100%); color:#fff; }
+  .seg.inv{ color:#fff; }
+  .seg.inv.dark-text{ color:var(--ink); }
+  .seg.i1{background:var(--inv-1)} .seg.i2{background:var(--inv-2)}
+  .seg.i3{background:var(--inv-3)} .seg.i4{background:var(--inv-4)}
+  .seg.i5{background:var(--inv-5)}
+  .seg.mfg{ background:var(--mfg);
+    background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 6px,transparent 6px 12px); }
+  .seg.spacer{ background:transparent; box-shadow:none !important; padding:0; }
+
+  /* saved bracket, drawn UNDER the AI bar so it never collides with the row above */
+  .saved{ position:absolute; top:calc(100% + 8px); height:9px; box-sizing:border-box;
+    border:1.5px solid var(--disc); border-top:none; border-radius:0 0 7px 7px;
+    transition:left .5s cubic-bezier(.4,0,.15,1), width .5s cubic-bezier(.4,0,.15,1); z-index:2; }
+  .saved-lbl{ position:absolute; top:12px; left:50%; transform:translateX(-50%);
+    font-family:var(--mono); font-size:11.5px; color:var(--disc); white-space:nowrap; font-weight:500; }
+
+  /* x axis */
+  .axis-row{ position:relative; height:16px; margin-top:8px; }
+  .axis-num{ position:absolute; transform:translateX(-50%); font-family:var(--mono); font-size:10px; color:var(--ink-3); top:0; }
+  .axis-num.edge-l{ transform:translateX(0); }
+  .axis-title{ text-align:center; font-family:var(--mono); font-size:10.5px;
+    letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); margin-top:10px; }
+
+  /* legend */
+  .legend{
+    display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:22px;
+    padding-top:16px; border-top:1px solid var(--line);
+  }
+  .lg{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-2)}
+  .sw{width:11px; height:11px; border-radius:3px; flex:none}
+
+  /* ---------- stats strip ---------- */
+  .stats{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:12px;
+    overflow:hidden; margin:20px 0 0;
+  }
+  .stat{background:var(--panel); padding:16px 16px 15px}
+  .stat .k{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--ink-3); margin-bottom:7px; line-height:1.3}
+  .stat .v{font-family:var(--mono); font-size:clamp(19px,2.5vw,25px); font-weight:500; line-height:1;
+    color:var(--ink); letter-spacing:-.01em}
+  .stat .v.accent{color:var(--disc)}
+  .stat .sub{font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-top:5px}
+
+  /* ---------- prose sections ---------- */
+  h2{
+    font-family:var(--serif); font-weight:500; font-size:clamp(21px,3vw,27px);
+    letter-spacing:-.01em; margin:52px 0 6px;
+  }
+  .h2-sub{color:var(--ink-2); font-size:15px; margin:0 0 22px; max-width:64ch}
+  p{max-width:66ch}
+
+  /* invariant table */
+  .floor{border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--panel)}
+  .fr{display:grid; grid-template-columns:170px 84px 1fr; gap:0; border-top:1px solid var(--line)}
+  .fr:first-child{border-top:none}
+  .fr > div{padding:13px 16px}
+  .fr-name{display:flex; align-items:center; gap:10px; font-weight:600; font-size:13.5px}
+  .fr-name .dot{width:10px; height:10px; border-radius:3px; flex:none}
+  .fr-range{font-family:var(--mono); font-size:12.5px; color:var(--ink); border-left:1px solid var(--line); border-right:1px solid var(--line); display:flex; align-items:center}
+  .fr-why{font-size:13.5px; color:var(--ink-2); line-height:1.5}
+  .fr-why sup{font-family:var(--mono); font-size:10px; color:var(--disc); font-weight:500}
+  .fr.head{background:#FAFBFC}
+  .fr.head > div{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); font-weight:400; padding-top:11px; padding-bottom:11px}
+
+  /* aside / amdahl */
+  .aside{
+    border-left:3px solid var(--disc); background:var(--disc-bg);
+    padding:20px 24px; border-radius:0 10px 10px 0; margin:30px 0;
+  }
+  .aside h3{font-family:var(--serif); font-style:italic; font-weight:500; font-size:19px; margin:0 0 8px; color:var(--ink)}
+  .aside p{margin:0; color:#2B2550; font-size:14.5px; max-width:70ch}
+  .aside .eq{font-family:var(--mono); font-size:13px; background:rgba(255,255,255,.6); padding:2px 6px; border-radius:5px; color:var(--disc); white-space:nowrap}
+
+  .caveat{background:var(--panel); border:1px dashed var(--line-2); border-radius:10px; padding:18px 20px; margin:26px 0}
+  .caveat p{margin:0; font-size:14px; color:var(--ink-2); max-width:72ch}
+  .caveat b{color:var(--ink)}
+
+  /* case study */
+  .case{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px 24px; margin:20px 0}
+  .case .tag{font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--disc); margin-bottom:10px}
+  .case p{margin:0; font-size:14.5px; color:var(--ink-2)}
+  .case p + p{margin-top:12px}
+  .case b{color:var(--ink)}
+  .case sup{font-family:var(--mono); font-size:10px; color:var(--disc); font-weight:500}
+
+  /* mini timeline inside case study */
+  .mini{margin:16px 0 4px; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+  .mini-row{display:grid; grid-template-columns:132px 96px 1fr; border-top:1px solid var(--line); font-size:13px}
+  .mini-row:first-child{border-top:none}
+  .mini-row > div{padding:9px 14px}
+  .mini-when{font-family:var(--mono); font-size:11.5px; color:var(--ink)}
+  .mini-dur{font-family:var(--mono); font-size:11.5px; border-left:1px solid var(--line); border-right:1px solid var(--line); display:flex; align-items:center}
+  .mini-dur.hot{color:var(--disc)}
+  .mini-dur.cold{color:var(--ink-2)}
+  .mini-what{color:var(--ink-2)}
+  .mini-what b{color:var(--ink)}
+
+  /* sources */
+  .sources{margin-top:14px}
+  .sources ol{padding-left:0; list-style:none; counter-reset:s; margin:0}
+  .sources li{counter-increment:s; position:relative; padding:9px 0 9px 34px; border-top:1px solid var(--line); font-size:13px; color:var(--ink-2); line-height:1.45}
+  .sources li:first-child{border-top:none}
+  .sources li::before{content:counter(s); position:absolute; left:0; top:9px; font-family:var(--mono); font-size:11px; color:var(--disc); width:22px; text-align:right; font-weight:500}
+  .sources a{color:var(--ink); text-decoration:none; border-bottom:1px solid var(--line-2); word-break:break-word}
+  .sources a:hover{border-bottom-color:var(--disc); color:var(--disc)}
+  .sources .m{font-family:var(--mono); font-size:11px; color:var(--ink-3)}
+
+  footer{margin-top:40px; padding-top:20px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-3); font-family:var(--mono); line-height:1.6}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:680px){
+    .stats{grid-template-columns:1fr 1fr}
+    .fr{grid-template-columns:1fr}
+    .fr-range{border-left:none; border-right:none; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+    .mini-row{grid-template-columns:110px 78px 1fr}
+    .tick{max-width:110px; font-size:10px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .seg,.saved,.track-sw,.track-sw::after{transition:none !important}
+  }
+  @media print{
+    body{background:#fff; padding:0}
+    .chart-card,.stats,.floor,.case{box-shadow:none}
+    input[type=range]{display:none}
+    .plot-scroll{overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">AI-accelerated discovery vs the invariant clinic</p>
+  <h1>AI can collapse discovery to a single day. The clock to the clinic <em>barely moves</em>.</h1>
+  <p class="lede">Generative and agentic AI are compressing target&#8209;to&#8209;candidate from years toward hours. But the phases that follow — <strong>safety, efficacy, regulatory review and manufacturing</strong> — are gated by biology and statute, not compute. Drag the control to see how much, and how little, end&#8209;to&#8209;end time this actually saves.</p>
+  <p class="note-illus">Illustrative central estimates; cited ranges shown below. Figures are for a novel small&#8209;molecule programme (see sources).</p>
+
+  <hr class="rule">
+
+  <!-- CONTROL -->
+  <div class="control">
+    <div class="control-head">
+      <span class="control-label">How long does the discovery phase last?</span>
+      <span class="readout">Discovery phase: <b id="rdDisc">1.3 years</b></span>
+    </div>
+    <div class="slider-shell">
+      <input type="range" id="slider" min="0" max="100" value="25" step="0.5"
+             aria-label="Discovery capability: drag to compress the discovery phase"
+             aria-valuetext="Discovery 1.3 years; time to patient 11.4 years">
+    </div>
+    <div class="ticks" id="ticks"></div>
+
+    <div class="toggle-row">
+      <label class="switch">
+        <input type="checkbox" id="mfgToggle">
+        <span class="track-sw"></span>
+        <span class="switch-label"><b>Novel modality</b> — a bespoke, purpose&#8209;built GMP facility (phage, cell/gene, mRNA&#8209;at&#8209;scale) extends the manufacturing block onto the critical path.</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-card">
+    <div class="plot-scroll">
+      <div class="plot" id="plot" aria-hidden="true"></div>
+    </div>
+    <div class="axis-title">Years from &ldquo;I want a drug for disease X&rdquo; to patient access</div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat">
+      <div class="k">Time to patient</div>
+      <div class="v" id="stTotal">11.4 years</div>
+      <div class="sub" id="stTotalSub">of 14.5 years status quo</div>
+    </div>
+    <div class="stat">
+      <div class="k">Time saved by AI</div>
+      <div class="v accent" id="stSaved">3.1 years</div>
+      <div class="sub" id="stSavedSub">vs 14.5 years baseline</div>
+    </div>
+    <div class="stat">
+      <div class="k">Total reduction</div>
+      <div class="v accent" id="stPct">21%</div>
+      <div class="sub">of end&#8209;to&#8209;end timeline</div>
+    </div>
+    <div class="stat">
+      <div class="k">Invariant floor</div>
+      <div class="v" id="stFloor">9 years</div>
+      <div class="sub">clinical + regulatory core</div>
+    </div>
+  </div>
+
+  <!-- WHY -->
+  <h2>Why the floor holds</h2>
+  <p class="h2-sub">Discovery is the compressible fraction — roughly a quarter to a third of the clock. Everything downstream is bounded by processes AI cannot presently shorten by more than the margins.</p>
+
+  <div class="floor">
+    <div class="fr head"><div>Phase</div><div>Typical range</div><div>Why time stays (largely) constant</div></div>
+    <div class="fr">
+      <div class="fr-name"><span class="dot" style="background:var(--inv-1)"></span>Preclinical / IND&#8209;enabling</div>
+      <div class="fr-range">1&ndash;2 yr</div>
+      <div class="fr-why">GLP toxicology, safety pharmacology, genotoxicity and CMC packages are gated by protocol&#8209;defined observation periods and dosing durations. NAMs/NATs — organ&#8209;on&#8209;chip, QSP models — can inform but do not yet substitute for the duration&#8209;bound in vivo studies most regulators require for an IND/CTA.<sup>3,4</sup></div>
+    </div>
+    <div class="fr">
+      <div class="fr-name"><span class="dot" style="background:var(--inv-2)"></span>Phase 1</div>
+      <div class="fr-range">1&ndash;2.3 yr</div>
+      <div class="fr-why">Sequential dose escalation with mandated safety&#8209;observation windows, PK sampling and DLT assessment. The rate&#8209;limiter is dosing cadence and cohort sequencing in humans, not candidate availability.<sup>1</sup></div>
+    </div>
+    <div class="fr">
+      <div class="fr-name"><span class="dot" style="background:var(--inv-3)"></span>Phase 2</div>
+      <div class="fr-range">2&ndash;3.6 yr</div>
+      <div class="fr-why">Dose&#8209;ranging and proof&#8209;of&#8209;concept require sufficient drug exposure and endpoint maturation across hundreds of patients. Recruitment and follow&#8209;up dominate the timeline.<sup>1</sup></div>
+    </div>
+    <div class="fr">
+      <div class="fr-name"><span class="dot" style="background:var(--inv-4)"></span>Phase 3</div>
+      <div class="fr-range">2.5&ndash;3.3 yr</div>
+      <div class="fr-why">Statistically powered confirmatory efficacy and safety in thousands of participants. Enrolment, event accrual and endpoint follow&#8209;up set the floor — a function of the disease&rsquo;s biology, not of compute.<sup>1</sup></div>
+    </div>
+    <div class="fr">
+      <div class="fr-name"><span class="dot" style="background:var(--inv-5)"></span>Regulatory review</div>
+      <div class="fr-range">0.3&ndash;2 yr</div>
+      <div class="fr-why">Statutory assessment windows plus GMP inspection and label negotiation: FDA ~10&ndash;12 months standard (~6 priority); EMA ~210 active days plus clock&#8209;stops; MHRA International Recognition Procedure as fast as 60&ndash;110 days.<sup>7,8</sup></div>
+    </div>
+    <div class="fr">
+      <div class="fr-name"><span class="dot" style="background:var(--mfg)"></span>Manufacturing &amp; scale&#8209;up</div>
+      <div class="fr-range">+1&ndash;3 yr</div>
+      <div class="fr-why">Process development, tech transfer and validation batches; for an established platform much runs in parallel with the clinic, but a slice sits on the critical path. AI&#8209;assisted process development and in&#8209;silico bioprocess optimisation can trim it <b>at the margins</b> (shown as a slightly shorter block in the AI row). For novel modalities a bespoke, purpose&#8209;built GMP facility can be multi&#8209;year and squarely rate&#8209;limiting — toggle it above.<sup>9</sup></div>
+    </div>
+  </div>
+
+  <!-- AMDAHL -->
+  <div class="aside">
+    <h3>An Amdahl&rsquo;s law for drug development</h3>
+    <p>End&#8209;to&#8209;end time behaves like a system with a small compressible fraction (discovery) and a large serial fraction (clinical, regulatory, manufacturing) bounded by biology and statute. As with parallel computing, speeding only the compressible part yields diminishing total returns: if the invariant floor is <span class="eq">f&nbsp;&asymp;&nbsp;0.7</span> of the timeline, the theoretical ceiling on speed&#8209;up from perfect discovery AI is just <span class="eq">1&nbsp;/&nbsp;f&nbsp;&asymp;&nbsp;1.4&times;</span> — a ~30% reduction, no matter how close discovery gets to zero.</p>
+  </div>
+
+  <div class="caveat">
+    <p><b>The honest caveat.</b> The floor is not literally immovable. AI is already trimming it at the edges — better trial design and site selection, faster recruitment, synthetic/external control arms, adaptive and decentralised designs, in&#8209;silico evidence gaining regulatory traction, and AI&#8209;assisted process development shaving time from manufacturing scale&#8209;up. But these are incremental gains today, not the order&#8209;of&#8209;magnitude compression seen in discovery. The structural point stands: accelerating discovery alone cannot, on its own, get a genuinely novel medicine to patients dramatically faster.</p>
+  </div>
+
+  <!-- CASE STUDY -->
+  <h2>A real&#8209;world check</h2>
+  <p class="h2-sub">The most&#8209;cited AI drug&#8209;discovery success illustrates the thesis rather than refuting it.</p>
+  <div class="case">
+    <div class="tag">Case &middot; INS018_055 (rentosertib) &middot; Insilico Medicine</div>
+    <p>Rentosertib is a TNIK inhibitor for idiopathic pulmonary fibrosis (IPF) and the first drug with <b>both target and molecule generated by AI</b>. Insilico&rsquo;s platform took it from therapeutic hypothesis to a nominated <b>preclinical candidate in ~18 months</b> — the candidate was nominated in <b>December 2020</b>, roughly half the traditional 2.5&ndash;4&#8209;year discovery/preclinical timeline.<sup>5</sup></p>
+
+    <div class="mini" aria-hidden="true">
+      <div class="mini-row"><div class="mini-when">~2019</div><div class="mini-dur hot">AI&#8209;compressed</div><div class="mini-what">Target discovery begins (PandaOmics &rarr; TNIK)</div></div>
+      <div class="mini-row"><div class="mini-when">Dec 2020</div><div class="mini-dur hot">~18 months</div><div class="mini-what"><b>Preclinical candidate nominated</b> &mdash; the fast part ends here</div></div>
+      <div class="mini-row"><div class="mini-when">2021&ndash;2023</div><div class="mini-dur cold">not compressed</div><div class="mini-what">IND&#8209;enabling work &amp; Phase 1 (healthy volunteers, New Zealand &amp; China)</div></div>
+      <div class="mini-row"><div class="mini-when">3 Jun 2025</div><div class="mini-dur cold">~4.5 years</div><div class="mini-what"><b>Phase IIa readout</b> &mdash; 12&#8209;week study, 71 IPF patients (<i>Nature Medicine</i>)</div></div>
+      <div class="mini-row"><div class="mini-when">2026 &rarr;</div><div class="mini-dur cold">years ahead</div><div class="mini-what">Phase III initiated; approval still to come</div></div>
+    </div>
+
+    <p><b>The point is the gap.</b> From the preclinical candidate (December 2020) to a single positive <b>Phase IIa</b> readout (3 June 2025) was about <b>4.5 years</b> — none of it compressible by discovery AI — and that only reaches a mid&#8209;stage efficacy signal, not approval. Phase III began only in 2026.<sup>6</sup> AI roughly halved the ~18&#8209;month front end; the clinical and regulatory back end proceeded on its usual, biology&#8209;bound clock. That is precisely the shape of the timeline above.</p>
+  </div>
+
+  <!-- SOURCES -->
+  <h2>Sources</h2>
+  <div class="sources">
+    <ol>
+      <li>BIO / Informa analysis of 9,704 clinical programmes (2011&ndash;2020): mean phase durations — Phase 1 2.3 yr, Phase 2 3.6 yr, Phase 3 3.3 yr, submission&#8209;to&#8209;approval 1.3 yr. Summarised at <a href="https://www.n-side.com/en/insights/whats-the-average-time-to-bring-a-drug-to-market-in-2022/" target="_blank" rel="noopener">n-side.com</a>.</li>
+      <li>Overview of end&#8209;to&#8209;end timeline (Tufts CSDD / NIH synthesis; median clinical development ~8.3 yr): IntuitionLabs, <a href="https://intuitionlabs.ai/articles/drug-development-timeline-explained" target="_blank" rel="noopener">The drug development timeline</a> and <a href="https://intuitionlabs.ai/articles/drug-development-timeline-challenges" target="_blank" rel="noopener">Why drug development takes decades</a>.</li>
+      <li>Discovery + preclinical ~4&ndash;7 yr before IND/CTA (IFPMA): Biostock, <a href="https://biostock.se/en/2023/01/drug-development-the-four-phases/" target="_blank" rel="noopener">Drug development — the four phases</a>.</li>
+      <li>Per&#8209;phase duration breakdown (target validation, screening, lead optimisation, preclinical): <a href="https://www.medrxiv.org/content/10.1101/2025.05.15.25327693.full.pdf" target="_blank" rel="noopener">Calendar&#8209;period estimation of transition probabilities in drug development</a>, medRxiv 2025.</li>
+      <li>Discovery &amp; early development of rentosertib (target&#8209;to&#8209;candidate ~18 months; PCC nominated Dec 2020; Phase 1 evidence): Ren F, Aliper A, Chen J, et al. <a href="https://doi.org/10.1038/s41587-024-02143-0" target="_blank" rel="noopener">A small&#8209;molecule TNIK inhibitor targets fibrosis in preclinical and clinical models</a>, <span class="m">Nat Biotechnol 2025;43:63&ndash;75</span>; timeline also in Insilico&rsquo;s <a href="https://insilico.com/casestudy" target="_blank" rel="noopener">case study</a>.</li>
+      <li>Phase IIa readout (GENESIS&#8209;IPF; 71 patients; published 3 Jun 2025): Xu Z, Ren F, Wang P, et al. <a href="https://www.nature.com/articles/s41591-025-03743-2" target="_blank" rel="noopener">A generative AI&#8209;discovered TNIK inhibitor for idiopathic pulmonary fibrosis: a randomized phase 2a trial</a>, <span class="m">Nat Med 2025;31(8):2602&ndash;2610, doi:10.1038/s41591-025-03743-2</span>. Phase III initiation (2026): Insilico <a href="https://www.prnewswire.com/news-releases/insilico-initiates-phase-iii-clinical-trial-for-rentosertib-its-ai-empowered-tnik-inhibitor-for-idiopathic-pulmonary-fibrosis-302819553.html" target="_blank" rel="noopener">press release</a>.</li>
+      <li>Comparative regulatory review times (FDA median ~306 d vs EMA ~383 d, 2011&ndash;2015): IntuitionLabs, <a href="https://intuitionlabs.ai/articles/fda-vs-ema-differences" target="_blank" rel="noopener">FDA vs EMA</a>.</li>
+      <li>MHRA International Recognition Procedure (60&ndash;110 days): Somerville Development Partners, <a href="https://somerville-partners.com/international-recognition-procedure-new-medicine-approval-in-2-4-months/" target="_blank" rel="noopener">IRP overview</a>.</li>
+      <li>Regulatory landscape context: Topouzis et al., <a href="https://doi.org/10.1111/bph.17458" target="_blank" rel="noopener">Novel drugs approved by the EMA, FDA and MHRA in 2024</a>, <span class="m">Br J Pharmacol 2025;182:1416</span>.</li>
+    </ol>
+  </div>
+
+  <footer>
+    Interactive figure &middot; built for illustration and discussion &middot; central estimates with cited ranges<br>
+    The variable component compresses toward zero with AI; the invariant components do not.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- data model ----------------------------------------------------------
+  var TRAD_DISCOVERY = 4.0;   // years, discovery in the status quo ex ante
+  var MIN_DISCOVERY  = 0.04;  // ~2 weeks, projected floor
+  var MFG_BASE       = 1.5;   // manufacturing/scale-up, established platform
+  var MFG_NOVEL      = 3.0;   // manufacturing, novel modality (bespoke GMP build)
+  var MFG_AI_TRIM    = 0.5;   // yrs AI shaves off manufacturing at full compression
+
+  // truly invariant phases (clinical + regulatory), identical in both pipelines
+  var INV = [
+    {name:"Preclinical", cls:"i1", years:1.5, dark:true},
+    {name:"Phase 1",     cls:"i2", years:1.0, dark:true},
+    {name:"Phase 2",     cls:"i3", years:2.5, dark:false},
+    {name:"Phase 3",     cls:"i4", years:2.5, dark:false},
+    {name:"Regulatory",  cls:"i5", years:1.5, dark:false}
+  ];
+  function invCore(){ var s=0; for(var i=0;i<INV.length;i++) s+=INV[i].years; return s; } // 9.0
+
+  var LEGEND = [
+    {name:"Discovery (variable)", color:"var(--disc)"},
+    {name:"Preclinical / IND-enabling", color:"var(--inv-1)"},
+    {name:"Phase 1", color:"var(--inv-2)"},
+    {name:"Phase 2", color:"var(--inv-3)"},
+    {name:"Phase 3", color:"var(--inv-4)"},
+    {name:"Regulatory review", color:"var(--inv-5)"},
+    {name:"Manufacturing / scale-up", color:"var(--mfg)"}
+  ];
+
+  // ---- element refs ---------------------------------------------------------
+  var slider   = document.getElementById("slider");
+  var mfg      = document.getElementById("mfgToggle");
+  var plot     = document.getElementById("plot");
+  var ticksEl  = document.getElementById("ticks");
+  var legendEl = document.getElementById("legend");
+  var rdDisc   = document.getElementById("rdDisc");
+  var stTotal  = document.getElementById("stTotal");
+  var stTotalSub = document.getElementById("stTotalSub");
+  var stSaved  = document.getElementById("stSaved");
+  var stSavedSub = document.getElementById("stSavedSub");
+  var stPct    = document.getElementById("stPct");
+  var stFloor  = document.getElementById("stFloor");
+
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---- model helpers -------------------------------------------------------
+  function mfgTrad(){ return mfg.checked ? MFG_NOVEL : MFG_BASE; }
+  function progress(d){ return (TRAD_DISCOVERY - d) / (TRAD_DISCOVERY - MIN_DISCOVERY); } // 0..1
+  function mfgAI(d){ return mfgTrad() - MFG_AI_TRIM * progress(d); }
+  function tradTotal(){ return TRAD_DISCOVERY + invCore() + mfgTrad(); }
+  function accTotal(d){ return d + invCore() + mfgAI(d); }
+
+  // slider 0..100 <-> discovery years (log-linear so weeks are reachable)
+  function discFromSlider(v){
+    var a = Math.log10(TRAD_DISCOVERY), b = Math.log10(MIN_DISCOVERY);
+    return Math.pow(10, a + (v/100)*(b-a));
+  }
+  function sliderFromDisc(d){
+    var a = Math.log10(TRAD_DISCOVERY), b = Math.log10(MIN_DISCOVERY);
+    return (Math.log10(d)-a)/(b-a)*100;
+  }
+
+  // ---- formatting (units spelled out in full) ------------------------------
+  function nfmt(x){ var v=Math.round(x*10)/10; return (v%1===0)? String(v) : v.toFixed(1); }
+  function fmtYears(y){ var v=Math.round(y*10)/10; return nfmt(v)+(v===1?" year":" years"); }
+  function fmtDur(d){                        // discovery duration, full words
+    if(d >= 1) return fmtYears(d);
+    var mo = d*12;
+    if(mo >= 1){ var m = mo<3 ? Math.round(mo*10)/10 : Math.round(mo); return nfmt(m)+(m===1?" month":" months"); }
+    var wk = d*52;
+    if(wk >= 1.5){ var w = Math.round(wk); return w+(w===1?" week":" weeks"); }
+    var day = Math.round(d*365);
+    return (day<=1 ? "1 day" : day+" days");
+  }
+  function fmtPct(v){ return Math.round(v)+"%"; }
+
+  // ---- number tween --------------------------------------------------------
+  var tweens = {};
+  function setNum(el, to, fmt){
+    var id = el.id;
+    if(reduceMotion){ el.textContent = fmt(to); tweens[id]={cur:to}; return; }
+    var from = tweens[id] ? tweens[id].cur : to;
+    if(tweens[id] && tweens[id].raf) cancelAnimationFrame(tweens[id].raf);
+    var t0 = null, dur = 320;
+    function step(ts){
+      if(t0===null) t0 = ts;
+      var p = Math.min(1,(ts-t0)/dur);
+      var e = 1-Math.pow(1-p,3);
+      var val = from + (to-from)*e;
+      el.textContent = fmt(val);
+      tweens[id] = {cur: val, raf: null};
+      if(p<1){ tweens[id].raf = requestAnimationFrame(step); }
+      else { el.textContent = fmt(to); tweens[id] = {cur: to, raf:null}; }
+    }
+    tweens[id] = {cur: from, raf: requestAnimationFrame(step)};
+  }
+
+  // ---- scaffolding ---------------------------------------------------------
+  function buildLegend(){
+    var html = "";
+    for(var i=0;i<LEGEND.length;i++){
+      html += '<span class="lg"><span class="sw" style="background:'+LEGEND[i].color+'"></span>'+LEGEND[i].name+'</span>';
+    }
+    legendEl.innerHTML = html;
+  }
+
+  function buildTicks(){
+    var marks = [
+      {d:TRAD_DISCOVERY, top:"Status quo ex ante",            sub:"",                       cls:"edge-l"},
+      {d:1.25,           top:"Current AI-enabled status quo", sub:"\u2248 12\u201318 months", cls:""},
+      {d:0.3,            top:"Months",                        sub:"",                       cls:""},
+      {d:MIN_DISCOVERY,  top:"Same day",                      sub:"projected",              cls:"edge-r"}
+    ];
+    var html = "";
+    for(var i=0;i<marks.length;i++){
+      var s = Math.max(0, Math.min(100, sliderFromDisc(marks[i].d)));
+      html += '<span class="tick '+marks[i].cls+'" style="left:'+s+'%">'+marks[i].top+
+              (marks[i].sub?'<br><span class="t-sub">'+marks[i].sub+'</span>':'')+'</span>';
+    }
+    ticksEl.innerHTML = html;
+  }
+
+  // ---- chart rendering (flexbox, fully responsive) -------------------------
+  var GRID_STEP = 2;
+  var nodes = null;
+
+  function gridAndAxis(total){
+    var g="", a="";
+    for(var y=0; y<=total+0.001; y+=GRID_STEP){
+      var pct = y/total*100;
+      g += '<div class="gridline'+(y===0?" zero":"")+'" style="left:'+pct+'%"></div>';
+      a += '<span class="axis-num'+(y===0?" edge-l":"")+'" style="left:'+pct+'%">'+y+'</span>';
+    }
+    return {grid:g, axis:a};
+  }
+
+  function segEl(name, durText, cls, dark, grow){
+    return '<div class="seg '+cls+(dark?' dark-text':'')+'" style="flex:'+grow+' 1 0">'+
+             '<span class="seg-name">'+name+'</span>'+
+             (durText!==null ? '<span class="seg-dur">'+durText+'</span>' : '')+
+           '</div>';
+  }
+
+  function invSegsMarkup(){
+    var h="";
+    for(var i=0;i<INV.length;i++){
+      h += segEl(INV[i].name, fmtYears(INV[i].years), 'inv '+INV[i].cls, INV[i].dark, INV[i].years);
+    }
+    return h;
+  }
+
+  // graceful label fitting: decide visibility from each segment's TARGET width
+  // (computed from flex values, so it is independent of the flex-grow transition)
+  // and canvas-measured text width (independent of the DOM mid-transition).
+  var _cctx = document.createElement('canvas').getContext('2d');
+  var NAME_FONT = "600 10.5px 'IBM Plex Sans', system-ui, sans-serif";
+  var DUR_FONT  = "400 9.5px 'IBM Plex Mono', monospace";
+  function measure(txt, font){ _cctx.font = font; return _cctx.measureText(txt).width; }
+
+  function fitLabels(bar){
+    if(!bar) return;
+    var kids = bar.children, total = 0, i;
+    for(i=0;i<kids.length;i++){ total += (parseFloat(kids[i].style.flexGrow)||0); }
+    var barW = bar.clientWidth || bar.offsetWidth;
+    if(!barW || !total) return;
+    for(i=0;i<kids.length;i++){
+      var s = kids[i];
+      if(s.className.indexOf('spacer') > -1) continue;
+      var nm = s.querySelector('.seg-name');
+      var du = s.querySelector('.seg-dur');
+      if(!nm) continue;
+      var grow = parseFloat(s.style.flexGrow) || 0;
+      var segW = (grow/total) * barW;
+      var contentW = segW - 14;                 // seg padding 7px each side
+      nm.style.display = ''; nm.style.whiteSpace = 'nowrap';
+      if(du) du.style.display = '';
+      if(segW < 26){ nm.style.display='none'; if(du) du.style.display='none'; continue; }
+      var nameW = measure(nm.textContent, NAME_FONT);
+      if(nameW <= contentW - 2){
+        var durTxt = du ? du.textContent : "";
+        var durW = durTxt ? measure(durTxt, DUR_FONT) : 0;
+        if(du) du.style.display = (segW >= 54 && durW <= contentW - 2) ? '' : 'none';
+      } else {
+        var parts = nm.textContent.split(/[\s\u00AD]/);
+        var longest = 0;
+        for(var k=0;k<parts.length;k++){ var pw = measure(parts[k], NAME_FONT); if(pw>longest) longest = pw; }
+        if(parts.length > 1 && longest <= contentW - 4){
+          nm.style.whiteSpace = 'normal';
+          if(du) du.style.display = 'none';
+        } else {
+          nm.style.display = 'none';
+          if(du) du.style.display = 'none';
+        }
+      }
+    }
+  }
+
+  function positionSaved(d, T){
+    var acc = accTotal(d);
+    var accEndPct = acc/T*100;
+    var savedPct = 100 - accEndPct;
+    var savedYears = T - acc;
+    var br  = nodes ? nodes.savedBr  : document.getElementById("savedBr");
+    var lbl = nodes ? nodes.savedLbl : document.getElementById("savedLbl");
+    if(!br) return;
+    if(savedPct > 2.5 && savedYears > 0.05){
+      br.style.display = "block";
+      br.style.left  = accEndPct + "%";
+      br.style.width = savedPct + "%";
+      if(lbl) lbl.textContent = "\u2248 " + fmtYears(savedYears) + " saved";
+    } else {
+      br.style.display = "none";
+    }
+  }
+
+  function rebuild(){
+    var d = discFromSlider(parseFloat(slider.value));
+    var T = tradTotal();
+    var ga = gridAndAxis(T);
+    plot.classList.add("no-anim");
+
+    // min-width keeps narrow phases legible; the card scrolls horizontally below it
+    plot.style.minWidth = Math.max(680, Math.round(T*54)) + "px";
+
+    var mt = mfgTrad(), ma = mfgAI(d);
+    var accSaved = T - accTotal(d);
+
+    var html = "";
+
+    // row 1 — status quo ex ante (reference)
+    html += '<div class="prow">'
+         +    '<div class="prow-top"><span class="prow-label">Status quo ex ante</span>'
+         +      '<span class="prow-total">'+fmtYears(T)+'</span></div>'
+         +    '<div class="track"><div class="grid">'+ga.grid+'</div>'
+         +      '<div class="bar" id="tradBar">'
+         +        segEl('Discovery', fmtDur(TRAD_DISCOVERY), 'discovery', false, TRAD_DISCOVERY)
+         +        invSegsMarkup()
+         +        segEl('Manu\u00ADfacturing', fmtYears(mt), 'inv mfg', true, mt)
+         +      '</div></div>'
+         +  '</div>';
+
+    // row 2 — current AI-enabled pipeline
+    html += '<div class="prow prow-acc">'
+         +    '<div class="prow-top"><span class="prow-label">Current AI-enabled pipeline</span>'
+         +      '<span class="prow-total accent" id="accTot">'+fmtYears(accTotal(d))+'</span></div>'
+         +    '<div class="track"><div class="grid">'+ga.grid+'</div>'
+         +      '<div class="bar" id="accBar">'
+         +        segEl('Discovery', fmtDur(d), 'discovery', false, Math.max(d,0.0001))
+         +        invSegsMarkup()
+         +        segEl('Manu\u00ADfacturing', fmtYears(ma), 'inv mfg', true, ma)
+         +        '<div class="seg spacer" style="flex:'+Math.max(accSaved,0.0001)+' 1 0"></div>'
+         +      '</div>'
+         +      '<div class="saved" id="savedBr"><span class="saved-lbl" id="savedLbl"></span></div>'
+         +    '</div>'
+         +  '</div>';
+
+    // axis
+    html += '<div class="axis-row">'+ga.axis+'</div>';
+
+    plot.innerHTML = html;
+
+    nodes = {
+      accBar:    document.getElementById("accBar"),
+      accDisc:   document.querySelector("#accBar .seg.discovery"),
+      accMfg:    document.querySelector("#accBar .seg.mfg"),
+      accSpacer: document.querySelector("#accBar .spacer"),
+      accTot:    document.getElementById("accTot"),
+      savedBr:   document.getElementById("savedBr"),
+      savedLbl:  document.getElementById("savedLbl"),
+      T: T
+    };
+
+    positionSaved(d, T);
+    fitLabels(document.getElementById("tradBar"));
+    fitLabels(nodes.accBar);
+
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ plot.classList.remove("no-anim"); }); });
+  }
+
+  function animateAcc(){
+    if(!nodes) return;
+    var d = discFromSlider(parseFloat(slider.value));
+    var T = nodes.T;
+    var ma = mfgAI(d);
+    var acc = accTotal(d);
+    var accSaved = T - acc;
+
+    if(nodes.accDisc){
+      nodes.accDisc.style.flexGrow = String(Math.max(d,0.0001));
+      var dd = nodes.accDisc.querySelector('.seg-dur'); if(dd) dd.textContent = fmtDur(d);
+    }
+    if(nodes.accMfg){
+      nodes.accMfg.style.flexGrow = String(ma);
+      var md = nodes.accMfg.querySelector('.seg-dur'); if(md) md.textContent = fmtYears(ma);
+    }
+    if(nodes.accSpacer){ nodes.accSpacer.style.flexGrow = String(Math.max(accSaved,0.0001)); }
+    if(nodes.accTot){ nodes.accTot.textContent = fmtYears(acc); }
+
+    positionSaved(d, T);
+    fitLabels(nodes.accBar);
+  }
+
+  // ---- update everything (stats + readouts) --------------------------------
+  function update(fullRebuild){
+    var d = discFromSlider(parseFloat(slider.value));
+    var T = tradTotal();
+    var acc = accTotal(d);
+    var saved = T - acc;
+    var pct = saved/T*100;
+
+    rdDisc.textContent = fmtDur(d);
+    slider.setAttribute("aria-valuetext", "Discovery "+fmtDur(d)+"; time to patient "+fmtYears(acc));
+
+    setNum(stTotal, acc, fmtYears);
+    stTotalSub.textContent = "of "+fmtYears(T)+" status quo";
+    setNum(stSaved, saved, fmtYears);
+    stSavedSub.textContent = "vs "+fmtYears(T)+" baseline";
+    setNum(stPct, pct, fmtPct);
+    setNum(stFloor, invCore(), fmtYears);
+
+    if(fullRebuild){ rebuild(); } else { animateAcc(); }
+  }
+
+  // ---- events --------------------------------------------------------------
+  slider.addEventListener("input", function(){ update(false); });
+  mfg.addEventListener("change", function(){ update(true); });
+
+  var rt;
+  window.addEventListener("resize", function(){
+    clearTimeout(rt);
+    rt = setTimeout(function(){ update(true); }, 120);
+  });
+
+  // ---- init ----------------------------------------------------------------
+  buildLegend();
+  buildTicks();
+  update(true);
+
+  // web fonts change text metrics; re-measure once they are ready
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){ update(true); });
+  }
+
+})();
+</script>
+</body>
+</html>
