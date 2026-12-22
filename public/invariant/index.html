@@ -4,410 +4,429 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI-accelerated discovery vs the invariant clinic</title>
-<meta name="description" content="AI can collapse drug discovery toward a single day — but safety, efficacy, regulatory and manufacturing timelines are gated by biology and statute, not compute. An interactive look at how much (and how little) that saves end-to-end.">
-<link rel="canonical" href="https://viz.fady.phd/invariant">
-<meta name="theme-color" content="#4A31E6">
+<meta name="description" content="AI could collapse drug discovery to two weeks — but safety, efficacy, regulatory and manufacturing timelines are gated by biology and statute, not compute. An interactive look at how much (and how little) that saves end-to-end.">
+<link rel="canonical" href="https://viz.fady.phd/invariant/">
+<meta name="theme-color" content="#061927">
 <meta property="og:title" content="AI-accelerated discovery vs the invariant clinic">
 <meta property="og:description" content="Drag the control: watch discovery collapse while the clock to the clinic barely moves.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://viz.fady.phd/invariant">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://viz.fady.phd/invariant/">
+<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="AI-accelerated discovery vs the invariant clinic">
 <meta name="twitter:description" content="Drag the control: watch discovery collapse while the clock to the clinic barely moves.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171E'/%3E%3Crect x='6' y='10' width='9' height='5' rx='2' fill='%236E59F2'/%3E%3Crect x='6' y='18' width='20' height='5' rx='2' fill='%238A94A3'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23061927'/%3E%3Crect x='6' y='10' width='9' height='5' fill='%23fb8a00'/%3E%3Crect x='6' y='18' width='20' height='5' fill='%2393e0ea'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/brand/cltr-tokens.css">
 <style>
+  /*
+   * AI-accelerated discovery vs the invariant clinic.
+   * Colours and fonts come from /brand/cltr-tokens.css. Light theme only.
+   *
+   * Contrast (computed): navy on cream 17.0, on dark cream 14.7, on dark-cream-70 15.8;
+   * navy-70 on cream 6.3, on dark cream 5.5, on dark-cream-70 5.9; blue on cream 4.95;
+   * green on cream 4.25 (used for the 30px+ heading phrase only).
+   * Chart fills on cream: orange 2.3, teal 4.2, purple-light 2.1, purple-mid 3.9, purple 5.9,
+   * teal-light 1.4, olive 3.6. Some are under 3:1, so each bar has a navy-70 outline (6.3:1),
+   * every segment is labelled directly in navy, and the figures are repeated in a data table.
+   */
   :root{
-    --paper:#F4F5F7; --panel:#FFFFFF;
-    --ink:#14171E; --ink-2:#4B5563; --ink-3:#79818E;
-    --line:#E3E6EB; --line-2:#CBD0D9; --grid:#E7E9EE;
-
-    --disc:#4A31E6; --disc-soft:#6E59F2; --disc-bg:#ECE9FD; --disc-line:#4A31E6;
-
-    --inv-1:#AAB2BF;  /* preclinical  (dark text) */
-    --inv-2:#8A94A3;  /* phase 1      (dark text) */
-    --inv-3:#5A6579;  /* phase 2      (white text) */
-    --inv-4:#454F63;  /* phase 3      (white text) */
-    --inv-5:#343C4C;  /* regulatory   (white text) */
-    --mfg:#B0895A;    /* manufacturing(dark text) */
-
-    --serif:"Newsreader",Georgia,serif;
-    --sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
-    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;
-
-    --maxw:960px;
+    /* phase colours: page-local aliases of the data tokens */
+    --c-disc: var(--data-orange);        /* discovery: the part that compresses */
+    --c-pre:  var(--data-teal);          /* preclinical */
+    --c-p1:   var(--data-purple-light);  /* phase 1 */
+    --c-p2:   var(--data-purple-mid);    /* phase 2 */
+    --c-p3:   var(--data-purple);        /* phase 3 */
+    --c-reg:  var(--data-teal-light);    /* regulatory review */
+    --c-mfg:  var(--data-olive);         /* manufacturing */
   }
 
-  *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  *, *::before, *::after{ box-sizing:border-box; }
+  html{ background:var(--surface); -webkit-text-size-adjust:100%; }
   body{
-    margin:0; background:var(--paper); color:var(--ink);
-    font-family:var(--sans); font-size:16px; line-height:1.55;
-    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
-    padding:clamp(20px,4vw,56px) clamp(16px,4vw,40px) 72px;
+    margin:0; background:var(--surface); color:var(--ink);
+    font-family:var(--font-text); font-size:16px; line-height:1.5;
   }
-  .wrap{max-width:var(--maxw); margin:0 auto}
+  a{ color:var(--link); text-decoration:underline; text-underline-offset:2px; }
+  b, strong{ font-weight:600; }
 
-  /* ---------- header ---------- */
-  .eyebrow{
-    font-family:var(--mono); font-size:11.5px; letter-spacing:.14em;
-    text-transform:uppercase; color:var(--disc); font-weight:500;
-    display:flex; align-items:center; gap:10px; margin:0 0 18px;
+  .sr-only{
+    position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden;
+    clip:rect(0 0 0 0); white-space:nowrap; border:0;
   }
-  .eyebrow::before{content:""; width:26px; height:1.5px; background:var(--disc); display:inline-block}
 
+  .wrap{ max-width:1080px; margin:0 auto; padding:0 var(--margin); }
+  .col{ max-width:var(--reading-column); }
+
+  /* ---------- header strip ---------- */
+  .site-strip{ border-bottom:1px solid var(--border); }
+  .site-strip-inner{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    gap:8px 24px; padding-top:16px; padding-bottom:16px;
+  }
+  .logo-link{ display:inline-flex; }
+  .logo-link img{ display:block; height:40px; width:auto; }
+  .site-strip-inner > a:last-child{ font-size:14px; }
+
+  /* ---------- intro ---------- */
+  .intro{ padding-top:40px; padding-bottom:8px; }
+  .intro .cltr-tag{ margin:0 0 12px; }
   h1{
-    font-family:var(--serif); font-weight:500; font-size:clamp(30px,5.4vw,52px);
-    line-height:1.06; letter-spacing:-.012em; margin:0 0 20px; max-width:19ch;
+    margin:0 0 16px; max-width:820px;
+    font-family:var(--font-display); font-weight:300; font-size:42px; line-height:1.15;
+    color:var(--navy);
   }
-  h1 em{font-style:italic; color:var(--disc)}
-
-  .lede{
-    font-size:clamp(15.5px,1.9vw,18px); color:var(--ink-2); max-width:62ch;
-    margin:0 0 6px;
+  h1 em{ font-style:italic; color:var(--green); }
+  .subtitle{
+    margin:0; max-width:var(--reading-column);
+    font-size:18px; line-height:1.3; color:var(--ink-secondary);
   }
-  .lede strong{color:var(--ink); font-weight:600}
+  .subtitle strong{ color:var(--ink); }
   .note-illus{
-    font-family:var(--mono); font-size:11.5px; color:var(--ink-3);
-    letter-spacing:.02em; margin:14px 0 0;
+    margin:14px 0 0; max-width:var(--reading-column);
+    font-size:14px; color:var(--ink-secondary);
   }
 
-  hr.rule{border:0; border-top:1px solid var(--line); margin:34px 0}
+  main{ padding-top:32px; padding-bottom:64px; }
+  main:focus{ outline:none; }
 
   /* ---------- control ---------- */
-  .control{ margin:30px 0 8px; }
+  .control{ max-width:var(--reading-column); padding-top:28px; border-top:1px solid var(--border); }
   .control-head{
     display:flex; justify-content:space-between; align-items:baseline;
-    gap:16px; flex-wrap:wrap; margin-bottom:16px;
+    gap:8px 16px; flex-wrap:wrap; margin-bottom:10px;
   }
-  .control-label{
-    font-family:var(--serif); font-size:19px; font-weight:500; color:var(--ink);
-    letter-spacing:-.005em;
-  }
-  .readout{
-    font-family:var(--mono); font-size:14px; color:var(--ink);
-  }
-  .readout b{color:var(--disc); font-weight:500}
+  .control-label{ font-weight:600; font-size:16px; color:var(--ink); }
+  .readout{ font-size:16px; color:var(--ink-secondary); }
+  .readout b{ color:var(--ink); }
 
-  .slider-shell{position:relative; padding:2px 0 2px}
+  /* The input is as tall as its thumb, so the focus outline wraps the whole control. */
   input[type=range]{
-    -webkit-appearance:none; appearance:none; width:100%; height:6px;
-    background:linear-gradient(90deg,var(--disc) 0%, var(--disc-soft) 100%);
-    border-radius:999px; outline:none; margin:0; cursor:pointer;
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:28px;
+    margin:0; padding:0; background:transparent; cursor:pointer;
   }
+  input[type=range]::-webkit-slider-runnable-track{ height:4px; border-radius:2px; background:var(--navy-70); }
+  input[type=range]::-moz-range-track{ height:4px; border-radius:2px; background:var(--navy-70); }
   input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none; appearance:none; width:24px; height:24px;
-    border-radius:50%; background:var(--panel); border:2.5px solid var(--disc);
-    box-shadow:0 2px 8px rgba(74,49,230,.28); cursor:grab; margin-top:0;
+    -webkit-appearance:none; appearance:none; box-sizing:border-box; width:24px; height:24px;
+    margin-top:-10px; border-radius:50%; background:var(--blue); border:2px solid var(--cream); cursor:grab;
   }
-  input[type=range]::-webkit-slider-thumb:active{cursor:grabbing; transform:scale(1.06)}
   input[type=range]::-moz-range-thumb{
-    width:24px; height:24px; border-radius:50%; background:var(--panel);
-    border:2.5px solid var(--disc); box-shadow:0 2px 8px rgba(74,49,230,.28); cursor:grab;
+    box-sizing:border-box; width:24px; height:24px; border-radius:50%;
+    background:var(--blue); border:2px solid var(--cream); cursor:grab;
   }
-  input[type=range]:focus-visible{ box-shadow:0 0 0 4px var(--disc-bg) }
+  input[type=range]:active::-webkit-slider-thumb{ cursor:grabbing; }
+  input[type=range]:focus-visible{ outline:2px solid var(--focus); outline-offset:4px; }
 
+  /* scale marks under the slider, in two rows so the labels never collide */
   .ticks{
-    position:relative; height:56px; margin-top:8px; font-family:var(--mono);
-    font-size:11px; color:var(--ink-3);
+    position:relative; height:70px; margin:6px 12px 0;
+    font-size:12px; line-height:1.3; color:var(--ink-secondary);
   }
-  .tick{position:absolute; top:0; transform:translateX(-50%); text-align:center; max-width:150px; line-height:1.25}
-  .tick::before{content:""; position:absolute; top:-9px; left:50%; width:1px; height:6px; background:var(--line-2)}
-  .tick.edge-l{transform:translateX(0); text-align:left}
-  .tick.edge-l::before{left:0}
-  .tick.edge-r{transform:translateX(-100%); text-align:right}
-  .tick.edge-r::before{left:auto; right:0}
-  .tick .t-sub{color:var(--ink-3); opacity:.75; font-size:10px}
+  .tick{ position:absolute; top:12px; transform:translateX(-50%); text-align:center; width:max-content; max-width:min(190px,44%); }
+  .tick::before{ content:""; position:absolute; top:-12px; left:50%; width:1px; height:8px; background:var(--navy-70); }
+  .tick.row-b{ top:48px; }
+  .tick.row-b::before{ top:-48px; height:44px; }
+  .tick.edge-l{ transform:translateX(-12px); text-align:left; }
+  .tick.edge-l::before{ left:12px; }
+  .tick.edge-r{ transform:translateX(calc(-100% + 12px)); text-align:right; }
+  .tick.edge-r::before{ left:auto; right:12px; }
+  .tick .t-sub{ display:block; }
 
   /* toggle */
-  .toggle-row{display:flex; align-items:center; gap:12px; margin-top:30px; flex-wrap:wrap}
-  .switch{position:relative; display:inline-flex; align-items:flex-start; cursor:pointer; user-select:none; gap:11px}
-  .switch input{position:absolute; opacity:0; width:0; height:0}
-  .track-sw{width:42px; height:24px; border-radius:999px; background:var(--line-2); transition:background .18s ease; flex:none; position:relative; margin-top:1px}
-  .track-sw::after{content:""; position:absolute; left:3px; top:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:transform .18s ease}
-  .switch input:checked + .track-sw{background:var(--mfg)}
-  .switch input:checked + .track-sw::after{transform:translateX(18px)}
-  .switch input:focus-visible + .track-sw{box-shadow:0 0 0 4px rgba(176,137,90,.22)}
-  .switch-label{font-size:13.5px; color:var(--ink-2); max-width:60ch}
-  .switch-label b{color:var(--ink); font-weight:600}
-
-  /* ---------- chart (the signature) ---------- */
-  .chart-card{
-    background:var(--panel); border:1px solid var(--line); border-radius:14px;
-    padding:clamp(18px,3vw,30px) clamp(16px,3vw,30px) clamp(16px,2.4vw,24px);
-    margin:26px 0 0; box-shadow:0 1px 2px rgba(20,23,30,.03);
+  .switch{
+    position:relative; display:flex; align-items:flex-start; gap:12px; margin-top:20px;
+    cursor:pointer; max-width:var(--reading-column);
   }
-  .plot-scroll{ overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
-    margin:2px -4px 0; padding:4px 4px 6px; }
-  .plot{ position:relative; }   /* min-width set inline by JS */
-
-  .prow{ margin:0 0 20px; }
-  .prow-acc{ margin-bottom:48px; }
-  .prow-top{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0 0 7px; }
-  .prow-label{ font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); }
-  .prow-total{ font-family:var(--mono); font-size:13px; color:var(--ink); font-weight:500; white-space:nowrap; }
-  .prow-total.accent{ color:var(--disc); }
-
-  .track{ position:relative; }
-  .grid{ position:absolute; inset:0; pointer-events:none; z-index:0; }
-  .gridline{ position:absolute; top:-6px; bottom:-6px; width:1px; background:var(--grid); }
-  .gridline.zero{ background:var(--line-2); }
-
-  .bar{ position:relative; z-index:1; display:flex; width:100%; height:56px;
-    border-radius:8px; overflow:hidden; box-shadow:0 1px 2px rgba(20,23,30,.06); }
-  .seg{ position:relative; min-width:0; display:flex; flex-direction:column;
-    justify-content:center; align-items:flex-start; padding:0 7px; overflow:hidden;
-    transition:flex-grow .5s cubic-bezier(.4,0,.15,1); }
-  .seg + .seg{ box-shadow: inset 1px 0 0 rgba(255,255,255,.30); }
-  .seg-name{ display:block; width:100%; max-width:100%; font-size:10.5px; font-weight:600; line-height:1.12; letter-spacing:.002em; }
-  .seg-dur{ display:block; font-family:var(--mono); font-size:9.5px; line-height:1.25; opacity:.92; margin-top:1px; white-space:nowrap; }
-  .plot.no-anim .seg, .plot.no-anim .saved{ transition:none !important; }
-
-  .seg.discovery{ background:linear-gradient(120deg,var(--disc) 0%, var(--disc-soft) 100%); color:#fff; }
-  .seg.inv{ color:#fff; }
-  .seg.inv.dark-text{ color:var(--ink); }
-  .seg.i1{background:var(--inv-1)} .seg.i2{background:var(--inv-2)}
-  .seg.i3{background:var(--inv-3)} .seg.i4{background:var(--inv-4)}
-  .seg.i5{background:var(--inv-5)}
-  .seg.mfg{ background:var(--mfg);
-    background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 6px,transparent 6px 12px); }
-  .seg.spacer{ background:transparent; box-shadow:none !important; padding:0; }
-
-  /* saved bracket, drawn UNDER the AI bar so it never collides with the row above */
-  .saved{ position:absolute; top:calc(100% + 8px); height:9px; box-sizing:border-box;
-    border:1.5px solid var(--disc); border-top:none; border-radius:0 0 7px 7px;
-    transition:left .5s cubic-bezier(.4,0,.15,1), width .5s cubic-bezier(.4,0,.15,1); z-index:2; }
-  .saved-lbl{ position:absolute; top:12px; left:50%; transform:translateX(-50%);
-    font-family:var(--mono); font-size:11.5px; color:var(--disc); white-space:nowrap; font-weight:500; }
-
-  /* x axis */
-  .axis-row{ position:relative; height:16px; margin-top:8px; }
-  .axis-num{ position:absolute; transform:translateX(-50%); font-family:var(--mono); font-size:10px; color:var(--ink-3); top:0; }
-  .axis-num.edge-l{ transform:translateX(0); }
-  .axis-title{ text-align:center; font-family:var(--mono); font-size:10.5px;
-    letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); margin-top:10px; }
-
-  /* legend */
-  .legend{
-    display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:22px;
-    padding-top:16px; border-top:1px solid var(--line);
+  .switch input{ position:absolute; left:0; top:0; width:44px; height:24px; margin:0; opacity:0; cursor:pointer; }
+  .track-sw{
+    flex:none; position:relative; width:44px; height:24px; border-radius:12px;
+    border:1.5px solid var(--navy-70); background:var(--white); transition:background .18s ease;
   }
-  .lg{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-2)}
-  .sw{width:11px; height:11px; border-radius:3px; flex:none}
+  .track-sw::after{
+    content:""; position:absolute; left:3px; top:3px; width:15px; height:15px; border-radius:50%;
+    background:var(--navy-70); transition:transform .18s ease;
+  }
+  .switch input:checked + .track-sw{ background:var(--blue); border-color:var(--blue); }
+  .switch input:checked + .track-sw::after{ transform:translateX(20px); background:var(--white); }
+  .switch input:focus-visible + .track-sw{ outline:2px solid var(--focus); outline-offset:2px; }
+  .switch-label{ font-size:16px; color:var(--ink-secondary); }
+  .switch-label b{ color:var(--ink); }
 
-  /* ---------- stats strip ---------- */
+  /* ---------- chart ---------- */
+  .figure{ max-width:var(--reading-column); margin-top:40px; }
+  .chart-title{
+    margin:0 0 20px; font-family:var(--font-display); font-weight:300; font-size:24px; line-height:1.2;
+  }
+  .plot svg{ display:block; width:100%; height:auto; overflow:visible; }
+  .plot text{ font-size:12px; fill:var(--navy); }
+  .plot .t-mono{ font-family:var(--font-mono); font-weight:500; }
+  .plot .t-name{ font-family:var(--font-text); font-weight:500; }
+  .plot .t-soft{ fill:var(--navy-70); }
+  .plot .halo{ paint-order:stroke; stroke:var(--cream); stroke-width:4px; stroke-linejoin:round; }
+  .plot .grid{ stroke:var(--navy-40); stroke-width:.5; }
+  .plot .axis{ stroke:var(--navy-70); stroke-width:.5; }
+  .plot .lead{ stroke:var(--navy-70); stroke-width:.5; }
+  .plot .outline{ fill:none; stroke:var(--navy-70); stroke-width:1; }
+  .plot .ghost{ fill:none; stroke:var(--navy-40); stroke-width:1; stroke-dasharray:3 3; }
+  .f-disc{ fill:var(--c-disc); } .f-pre{ fill:var(--c-pre); } .f-p1{ fill:var(--c-p1); }
+  .f-p2{ fill:var(--c-p2); }     .f-p3{ fill:var(--c-p3); }   .f-reg{ fill:var(--c-reg); }
+  .f-mfg{ fill:var(--c-mfg); }
+  .bg-disc{ background:var(--c-disc); } .bg-pre{ background:var(--c-pre); } .bg-p1{ background:var(--c-p1); }
+  .bg-p2{ background:var(--c-p2); }     .bg-p3{ background:var(--c-p3); }   .bg-reg{ background:var(--c-reg); }
+  .bg-mfg{ background:var(--c-mfg); }
+
+  /* key: 10px shapes, 10px gap */
+  .key{ list-style:none; margin:16px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 20px; font-size:14px; }
+  .key li{ display:flex; align-items:center; gap:10px; }
+  .sw{ flex:none; width:10px; height:10px; outline:1px solid var(--navy-70); outline-offset:-1px; }
+  .key-n{ display:none; font-family:var(--font-mono); font-weight:500; font-size:12px; }
+  .figure.is-narrow .key-n{ display:inline; }
+
+  .summary{ margin:16px 0 0; min-height:3em; }
+
+  details.data{ margin-top:8px; }
+  details.data summary{ cursor:pointer; color:var(--link); text-decoration:underline; text-underline-offset:2px; padding:4px 0; width:max-content; max-width:100%; }
+  details.data .tbl{ margin-top:10px; }
+  #dataTable{ overflow-x:auto; }
+
+  /* ---------- stats ---------- */
   .stats{
-    display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
-    background:var(--line); border:1px solid var(--line); border-radius:12px;
-    overflow:hidden; margin:20px 0 0;
+    display:grid; grid-template-columns:repeat(4,1fr); margin:32px 0 0; padding:0;
+    max-width:880px; border-top:1px solid var(--border); border-bottom:1px solid var(--border);
   }
-  .stat{background:var(--panel); padding:16px 16px 15px}
-  .stat .k{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em;
-    text-transform:uppercase; color:var(--ink-3); margin-bottom:7px; line-height:1.3}
-  .stat .v{font-family:var(--mono); font-size:clamp(19px,2.5vw,25px); font-weight:500; line-height:1;
-    color:var(--ink); letter-spacing:-.01em}
-  .stat .v.accent{color:var(--disc)}
-  .stat .sub{font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-top:5px}
+  .stat{ padding:16px 16px 16px 0; }
+  .stat + .stat{ padding-left:16px; border-left:1px solid var(--border); }
+  .stat dt{
+    font-family:var(--font-mono); font-weight:500; font-size:12px; line-height:1.3;
+    text-transform:uppercase; color:var(--ink-secondary); margin-bottom:8px;
+  }
+  .stat dd{ margin:0; }
+  .stat .v{ display:block; font-size:28px; line-height:1.1; font-weight:500; color:var(--ink); white-space:nowrap; }
+  .stat .sub{ display:block; font-size:14px; line-height:1.3; color:var(--ink-secondary); margin-top:6px; }
 
   /* ---------- prose sections ---------- */
   h2{
-    font-family:var(--serif); font-weight:500; font-size:clamp(21px,3vw,27px);
-    letter-spacing:-.01em; margin:52px 0 6px;
+    font-family:var(--font-display); font-weight:300; font-size:30px; line-height:1.2;
+    margin:56px 0 8px; max-width:var(--reading-column);
   }
-  .h2-sub{color:var(--ink-2); font-size:15px; margin:0 0 22px; max-width:64ch}
-  p{max-width:66ch}
-
-  /* invariant table */
-  .floor{border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--panel)}
-  .fr{display:grid; grid-template-columns:170px 84px 1fr; gap:0; border-top:1px solid var(--line)}
-  .fr:first-child{border-top:none}
-  .fr > div{padding:13px 16px}
-  .fr-name{display:flex; align-items:center; gap:10px; font-weight:600; font-size:13.5px}
-  .fr-name .dot{width:10px; height:10px; border-radius:3px; flex:none}
-  .fr-range{font-family:var(--mono); font-size:12.5px; color:var(--ink); border-left:1px solid var(--line); border-right:1px solid var(--line); display:flex; align-items:center}
-  .fr-why{font-size:13.5px; color:var(--ink-2); line-height:1.5}
-  .fr-why sup{font-family:var(--mono); font-size:10px; color:var(--disc); font-weight:500}
-  .fr.head{background:#FAFBFC}
-  .fr.head > div{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); font-weight:400; padding-top:11px; padding-bottom:11px}
-
-  /* aside / amdahl */
-  .aside{
-    border-left:3px solid var(--disc); background:var(--disc-bg);
-    padding:20px 24px; border-radius:0 10px 10px 0; margin:30px 0;
+  h3{
+    font-family:var(--font-display); font-weight:300; font-size:24px; line-height:1.2;
+    margin:0 0 10px;
   }
-  .aside h3{font-family:var(--serif); font-style:italic; font-weight:500; font-size:19px; margin:0 0 8px; color:var(--ink)}
-  .aside p{margin:0; color:#2B2550; font-size:14.5px; max-width:70ch}
-  .aside .eq{font-family:var(--mono); font-size:13px; background:rgba(255,255,255,.6); padding:2px 6px; border-radius:5px; color:var(--disc); white-space:nowrap}
-  .aside p + p{margin-top:12px}
-  .aside a{color:var(--disc); text-decoration:none; border-bottom:1px solid rgba(74,49,230,.35)}
-  .aside a:hover{border-bottom-color:var(--disc)}
+  .h2-sub{ color:var(--ink-secondary); font-size:18px; line-height:1.3; margin:0 0 24px; max-width:var(--reading-column); }
+  p{ max-width:var(--reading-column); }
+  sup{ font-family:var(--font-mono); font-weight:500; font-size:12px; line-height:0; color:var(--ink-secondary); }
 
-  .caveat{background:var(--panel); border:1px dashed var(--line-2); border-radius:10px; padding:18px 20px; margin:26px 0}
-  .caveat p{margin:0; font-size:14px; color:var(--ink-2); max-width:72ch}
-  .caveat b{color:var(--ink)}
+  /* tables: real tables, dark-cream title row, navy horizontal rules */
+  .tbl{ width:100%; max-width:880px; border-collapse:collapse; font-size:16px; line-height:1.45; text-align:left; }
+  .tbl th, .tbl td{ padding:12px 16px 12px 12px; vertical-align:top; border-bottom:1px solid var(--navy); }
+  .tbl thead th{ background:var(--dark-cream); font-weight:600; font-size:14px; border-top:1px solid var(--navy); }
+  .tbl tbody th{ font-weight:600; }
+  .tbl tr.hl > *{ background:var(--dark-cream-70); }
+  .tbl .num{ font-family:var(--font-mono); font-weight:500; font-size:12px; text-transform:uppercase; white-space:nowrap; line-height:2; }
+  .tbl .dot{ display:inline-block; width:10px; height:10px; margin-right:10px; outline:1px solid var(--navy-70); outline-offset:-1px; }
+  .tbl.floor tbody th{ width:210px; }
+  .tbl.floor td.num{ width:110px; }
+  .tbl.small{ font-size:14px; max-width:var(--reading-column); }
+  .tbl.small th, .tbl.small td{ padding:8px 12px; }
+  .tbl.small tfoot th, .tbl.small tfoot td{ font-weight:600; background:var(--dark-cream-70); }
+  .tbl.mini{ margin:20px 0; }
+  .tbl.mini td.num{ width:1%; }
 
-  /* case study */
-  .case{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px 24px; margin:20px 0}
-  .case .tag{font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--disc); margin-bottom:10px}
-  .case p{margin:0; font-size:14.5px; color:var(--ink-2)}
-  .case p + p{margin-top:12px}
-  .case b{color:var(--ink)}
-  .case sup{font-family:var(--mono); font-size:10px; color:var(--disc); font-weight:500}
-  .case a{color:var(--ink); text-decoration:none; border-bottom:1px solid var(--line-2)}
-  .case a:hover{color:var(--disc); border-bottom-color:var(--disc)}
+  /* Amdahl note and caveat: set off by hairlines, not boxed */
+  .note-block{ max-width:var(--reading-column); margin:40px 0 0; padding:28px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .note-block p{ margin:0; }
+  .note-block p + p{ margin-top:12px; }
+  .eq{ font-family:var(--font-mono); font-weight:500; font-size:14px; white-space:nowrap; }
+  .caveat{ max-width:var(--reading-column); margin:0; padding:28px 0; border-bottom:1px solid var(--border); }
+  .caveat p{ margin:0; }
 
-  /* mini timeline inside case study */
-  .mini{margin:16px 0 4px; border:1px solid var(--line); border-radius:10px; overflow:hidden}
-  .mini-row{display:grid; grid-template-columns:108px 132px 1fr; border-top:1px solid var(--line); font-size:13px}
-  .mini-row:first-child{border-top:none}
-  .mini-row > div{padding:9px 14px}
-  .mini-when{font-family:var(--mono); font-size:11.5px; color:var(--ink); white-space:nowrap}
-  .mini-dur{font-family:var(--mono); font-size:11.5px; border-left:1px solid var(--line); border-right:1px solid var(--line); display:flex; align-items:center; min-width:0; white-space:nowrap; overflow:hidden}
-  .mini-dur.hot{color:var(--disc)}
-  .mini-dur.cold{color:var(--ink-2)}
-  .mini-what{color:var(--ink-2)}
-  .mini-what b{color:var(--ink)}
+  .case .case-tag{
+    font-family:var(--font-mono); font-weight:500; font-size:12px; line-height:1.5;
+    text-transform:uppercase; color:var(--ink-secondary); margin:0 0 10px;
+  }
+  .case p{ margin:0; }
+  .case p + p{ margin-top:12px; }
 
   /* sources */
-  .sources{margin-top:14px}
-  .sources ol{padding-left:0; list-style:none; counter-reset:s; margin:0}
-  .sources li{counter-increment:s; position:relative; padding:9px 0 9px 34px; border-top:1px solid var(--line); font-size:13px; color:var(--ink-2); line-height:1.45}
-  .sources li:first-child{border-top:none}
-  .sources li::before{content:counter(s); position:absolute; left:0; top:9px; font-family:var(--mono); font-size:11px; color:var(--disc); width:22px; text-align:right; font-weight:500}
-  .sources a{color:var(--ink); text-decoration:none; border-bottom:1px solid var(--line-2); word-break:break-word}
-  .sources a:hover{border-bottom-color:var(--disc); color:var(--disc)}
-  .sources .m{font-family:var(--mono); font-size:11px; color:var(--ink-3)}
+  .sources ol{ margin:16px 0 0; padding:0 0 0 28px; max-width:880px; border-top:1px solid var(--border); }
+  .sources li{ padding:10px 0; border-bottom:1px solid var(--border); font-size:14px; line-height:1.45; color:var(--ink-secondary); }
+  .sources li::marker{ font-family:var(--font-mono); font-weight:500; font-size:12px; color:var(--ink-secondary); }
+  .sources a{ word-break:break-word; }
 
-  footer{margin-top:40px; padding-top:20px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-3); font-family:var(--mono); line-height:1.6}
+  /* footer */
+  .site-footer{ border-top:1px solid var(--border); padding:24px 0 48px; font-size:14px; color:var(--ink-secondary); }
+  .site-footer p{ margin:0 0 8px; max-width:var(--reading-column); }
 
-  /* ---------- responsive ---------- */
+  /* ---------- narrow screens ---------- */
   @media (max-width:680px){
-    .stats{grid-template-columns:1fr 1fr}
-    .fr{grid-template-columns:1fr}
-    .fr-range{border-left:none; border-right:none; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
-    .mini-row{grid-template-columns:92px 118px 1fr; font-size:12px}
-    .mini-row > div{padding:9px 11px}
-    .mini-when,.mini-dur{font-size:10.5px}
-    .tick{max-width:110px; font-size:10px}
+    .stats{ grid-template-columns:1fr 1fr; }
+    .stat:nth-child(3){ padding-left:0; border-left:0; }
+    .stat:nth-child(n+3){ border-top:1px solid var(--border); }
+
+    /* Tables stack. The explicit ARIA roles in the markup keep them tables for screen readers. */
+    .tbl.stack, .tbl.stack tbody, .tbl.stack tr, .tbl.stack th, .tbl.stack td{ display:block; width:auto; }
+    .tbl.stack thead{ position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); }
+    .tbl.stack{ border-top:1px solid var(--navy); }
+    .tbl.stack tr{ padding:12px 0; border-bottom:1px solid var(--navy); }
+    .tbl.stack tr.hl{ padding-left:12px; padding-right:12px; background:var(--dark-cream-70); }
+    .tbl.stack th, .tbl.stack td{ padding:2px 0; border:0; }
+    .tbl.floor tbody th, .tbl.floor td.num, .tbl.mini td.num{ width:auto; }
+    .tbl.stack .num{ line-height:1.6; }
+  }
+  @media (max-width:640px){
+    .ticks{ height:90px; }
+    .tick.row-b{ top:66px; }
+    .tick.row-b::before{ top:-66px; height:62px; }
+    .wrap{ padding:0 20px; }
+    .intro{ padding-top:28px; }
+    h1{ font-size:30px; }
+    .subtitle{ font-size:16px; }
+    h2{ font-size:26px; margin-top:44px; }
+    .h2-sub{ font-size:16px; }
+    .stat .v{ font-size:24px; }
+    .tbl.small th, .tbl.small td{ padding:8px 6px; }
+  }
+  @media (max-width:440px){
+    .tbl.small, .tbl.small thead th{ font-size:12px; }
+    .tbl.small th, .tbl.small td{ padding:8px 4px; }
+    .tbl.small .dot{ display:none; }
   }
   @media (prefers-reduced-motion:reduce){
-    .seg,.saved,.track-sw,.track-sw::after{transition:none !important}
+    .track-sw, .track-sw::after{ transition:none !important; }
   }
   @media print{
-    body{background:#fff; padding:0}
-    .chart-card,.stats,.floor,.case{box-shadow:none}
-    input[type=range]{display:none}
-    .plot-scroll{overflow:visible}
+    .site-strip-inner > a:last-child, .cltr-skip{ display:none; }
+    input[type=range]{ display:none; }
   }
 </style>
 </head>
 <body>
+<a class="cltr-skip" href="#main">Skip to content</a>
+
+<header>
+  <div class="site-strip">
+    <div class="wrap site-strip-inner">
+      <a class="logo-link" href="https://www.longtermresilience.org/">
+        <img src="/brand/cltr-logo-navy.svg" alt="The Centre for Long-Term Resilience" width="168" height="40">
+      </a>
+      <a href="/">All visualisations</a>
+    </div>
+  </div>
+  <div class="wrap intro">
+    <p class="cltr-tag">AI · Drug development</p>
+    <h1>AI could collapse discovery to two weeks. The clock to the clinic <em>barely moves</em>.</h1>
+    <p class="subtitle">Generative and agentic AI are compressing target&#8209;to&#8209;candidate from years toward weeks. But the phases that follow — <strong>safety, efficacy, regulatory review and manufacturing</strong> — are gated by biology and statute, not compute. Drag the control to see how much, and how little, end&#8209;to&#8209;end time this actually saves.</p>
+    <p class="note-illus">Illustrative estimates; cited ranges shown below. The clinical&#8209;phase lengths used here (1, 2.5 and 2.5 years) sit at or near the low end of those ranges. Figures are for a novel small&#8209;molecule programme (see sources).</p>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
 <div class="wrap">
-
-  <p class="eyebrow">AI-accelerated discovery vs the invariant clinic</p>
-  <h1>AI can collapse discovery to a single day. The clock to the clinic <em>barely moves</em>.</h1>
-  <p class="lede">Generative and agentic AI are compressing target&#8209;to&#8209;candidate from years toward hours. But the phases that follow — <strong>safety, efficacy, regulatory review and manufacturing</strong> — are gated by biology and statute, not compute. Drag the control to see how much, and how little, end&#8209;to&#8209;end time this actually saves.</p>
-  <p class="note-illus">Illustrative central estimates; cited ranges shown below. Figures are for a novel small&#8209;molecule programme (see sources).</p>
-
-  <hr class="rule">
 
   <!-- CONTROL -->
   <div class="control">
     <div class="control-head">
-      <span class="control-label">How long does the discovery phase last?</span>
+      <label class="control-label" for="slider">How long does the discovery phase last?</label>
       <span class="readout">Discovery phase: <b id="rdDisc">1.3 years</b></span>
     </div>
-    <div class="slider-shell">
-      <input type="range" id="slider" min="0" max="100" value="25" step="0.5"
-             aria-label="Discovery capability: drag to compress the discovery phase"
-             aria-valuetext="Discovery 1.3 years; time to patient 11.4 years">
-    </div>
+    <input type="range" id="slider" min="0" max="100" value="25" step="0.5"
+           aria-valuetext="Discovery phase 1.3 years">
     <div class="ticks" id="ticks"></div>
 
-    <div class="toggle-row">
-      <label class="switch">
-        <input type="checkbox" id="mfgToggle">
-        <span class="track-sw"></span>
-        <span class="switch-label"><b>Novel modality</b> — a bespoke, purpose&#8209;built GMP facility (phage, cell/gene, mRNA&#8209;at&#8209;scale) extends the manufacturing block onto the critical path.</span>
-      </label>
-    </div>
+    <label class="switch" for="mfgToggle">
+      <input type="checkbox" id="mfgToggle">
+      <span class="track-sw" aria-hidden="true"></span>
+      <span class="switch-label"><b>Novel modality</b> — a bespoke, purpose&#8209;built GMP facility (phage, cell/gene, mRNA&#8209;at&#8209;scale) extends the manufacturing block onto the critical path.</span>
+    </label>
   </div>
 
   <!-- CHART -->
-  <div class="chart-card">
-    <div class="plot-scroll">
-      <div class="plot" id="plot" aria-hidden="true"></div>
-    </div>
-    <div class="axis-title">Years from &ldquo;I want a drug for disease X&rdquo; to patient access</div>
-    <div class="legend" id="legend"></div>
-  </div>
+  <section class="figure" id="figure" aria-labelledby="chartTitle">
+    <h2 class="chart-title" id="chartTitle">Years from &ldquo;I want a drug for disease X&rdquo; to patient access</h2>
+    <div class="plot" id="plot"></div>
+    <ul class="key" id="key" aria-label="Key to the phases"></ul>
+    <p class="summary" id="summary" aria-live="polite"></p>
+    <details class="data">
+      <summary>Show data as a table</summary>
+      <div id="dataTable"></div>
+    </details>
+  </section>
 
   <!-- STATS -->
-  <div class="stats">
+  <dl class="stats">
     <div class="stat">
-      <div class="k">Time to patient</div>
-      <div class="v" id="stTotal">11.4 years</div>
-      <div class="sub" id="stTotalSub">of 14.5 years status quo</div>
+      <dt>Time to patient</dt>
+      <dd><span class="v" id="stTotal">11.4 years</span>
+          <span class="sub" id="stTotalSub">of 14.5 years status quo</span></dd>
     </div>
     <div class="stat">
-      <div class="k">Time saved by AI</div>
-      <div class="v accent" id="stSaved">3.1 years</div>
-      <div class="sub" id="stSavedSub">vs 14.5 years baseline</div>
+      <dt>Time saved by AI</dt>
+      <dd><span class="v" id="stSaved">3.1 years</span>
+          <span class="sub" id="stSavedSub">vs 14.5 years baseline</span></dd>
     </div>
     <div class="stat">
-      <div class="k">Total reduction</div>
-      <div class="v accent" id="stPct">21%</div>
-      <div class="sub">of end&#8209;to&#8209;end timeline</div>
+      <dt>Total reduction</dt>
+      <dd><span class="v" id="stPct">21%</span>
+          <span class="sub">of end&#8209;to&#8209;end timeline</span></dd>
     </div>
     <div class="stat">
-      <div class="k">Invariant floor</div>
-      <div class="v" id="stFloor">9 years</div>
-      <div class="sub">clinical + regulatory core</div>
+      <dt>Invariant floor</dt>
+      <dd><span class="v" id="stFloor">9 years</span>
+          <span class="sub">preclinical + clinical + regulatory</span></dd>
     </div>
-  </div>
+  </dl>
 
   <!-- WHY -->
   <h2>Why the floor holds</h2>
   <p class="h2-sub">Discovery is the compressible fraction — roughly a quarter to a third of the clock. Everything downstream is bounded by processes AI cannot presently shorten by more than the margins.</p>
 
-  <div class="floor">
-    <div class="fr head"><div>Phase</div><div>Typical range</div><div>Why time stays (largely) constant</div></div>
-    <div class="fr">
-      <div class="fr-name"><span class="dot" style="background:var(--inv-1)"></span>Preclinical / IND&#8209;enabling</div>
-      <div class="fr-range">1&ndash;2 yr</div>
-      <div class="fr-why">GLP toxicology, safety pharmacology, genotoxicity and CMC packages are gated by protocol&#8209;defined observation periods and dosing durations. NAMs/NATs — organ&#8209;on&#8209;chip, QSP models — can inform but do not yet substitute for the duration&#8209;bound <em>in vivo</em> studies most regulators require for an IND/CTA.<sup>3,4</sup></div>
-    </div>
-    <div class="fr">
-      <div class="fr-name"><span class="dot" style="background:var(--inv-2)"></span>Phase 1</div>
-      <div class="fr-range">1&ndash;2.3 yr</div>
-      <div class="fr-why">Sequential dose escalation with mandated safety&#8209;observation windows, PK sampling and DLT assessment. The rate&#8209;limiter is dosing cadence and cohort sequencing in humans, not candidate availability.<sup>1</sup></div>
-    </div>
-    <div class="fr">
-      <div class="fr-name"><span class="dot" style="background:var(--inv-3)"></span>Phase 2</div>
-      <div class="fr-range">2&ndash;3.6 yr</div>
-      <div class="fr-why">Dose&#8209;ranging and proof&#8209;of&#8209;concept require sufficient drug exposure and endpoint maturation across hundreds of patients. Recruitment and follow&#8209;up dominate the timeline.<sup>1</sup></div>
-    </div>
-    <div class="fr">
-      <div class="fr-name"><span class="dot" style="background:var(--inv-4)"></span>Phase 3</div>
-      <div class="fr-range">2.5&ndash;3.3 yr</div>
-      <div class="fr-why">Statistically powered confirmatory efficacy and safety in thousands of participants. Enrolment, event accrual and endpoint follow&#8209;up set the floor — a function of the disease&rsquo;s biology, not of compute.<sup>1</sup></div>
-    </div>
-    <div class="fr">
-      <div class="fr-name"><span class="dot" style="background:var(--inv-5)"></span>Regulatory review</div>
-      <div class="fr-range">0.3&ndash;2 yr</div>
-      <div class="fr-why">Statutory assessment windows plus GMP inspection and label negotiation: FDA ~10&ndash;12 months standard (~6 priority); EMA ~210 active days plus clock&#8209;stops; MHRA International Recognition Procedure as fast as 60&ndash;110 days.<sup>7,8</sup></div>
-    </div>
-    <div class="fr">
-      <div class="fr-name"><span class="dot" style="background:var(--mfg)"></span>Manufacturing &amp; scale&#8209;up</div>
-      <div class="fr-range">+1&ndash;3 yr</div>
-      <div class="fr-why">Process development, tech transfer and validation batches; for an established platform much runs in parallel with the clinic, but a slice sits on the critical path. AI&#8209;assisted process development and <em>in silico</em> bioprocess optimisation can trim it <b>at the margins</b> (shown as a slightly shorter block in the AI row). For novel modalities a bespoke, purpose&#8209;built GMP facility can be multi&#8209;year and squarely rate&#8209;limiting — toggle it above.<sup>9</sup></div>
-    </div>
-  </div>
+  <table class="tbl floor stack" role="table">
+    <caption class="sr-only">Typical duration range of each phase after discovery, and why its length stays largely constant</caption>
+    <thead>
+      <tr role="row">
+        <th scope="col" role="columnheader">Phase</th>
+        <th scope="col" role="columnheader">Typical range</th>
+        <th scope="col" role="columnheader">Why time stays (largely) constant</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr role="row">
+        <th scope="row" role="rowheader"><span class="dot bg-pre"></span>Preclinical / IND&#8209;enabling</th>
+        <td role="cell" class="num">1&ndash;2 yr</td>
+        <td role="cell">GLP toxicology, safety pharmacology, genotoxicity and CMC packages are gated by protocol&#8209;defined observation periods and dosing durations. NAMs/NATs — organ&#8209;on&#8209;chip, QSP models — can inform but do not yet substitute for the duration&#8209;bound <em>in vivo</em> studies most regulators require for an IND/CTA.<sup>3,4</sup></td>
+      </tr>
+      <tr role="row">
+        <th scope="row" role="rowheader"><span class="dot bg-p1"></span>Phase 1</th>
+        <td role="cell" class="num">1&ndash;2.3 yr</td>
+        <td role="cell">Sequential dose escalation with mandated safety&#8209;observation windows, PK sampling and DLT assessment. The rate&#8209;limiter is dosing cadence and cohort sequencing in humans, not candidate availability.<sup>1</sup></td>
+      </tr>
+      <tr role="row">
+        <th scope="row" role="rowheader"><span class="dot bg-p2"></span>Phase 2</th>
+        <td role="cell" class="num">2&ndash;3.6 yr</td>
+        <td role="cell">Dose&#8209;ranging and proof&#8209;of&#8209;concept require sufficient drug exposure and endpoint maturation across hundreds of patients. Recruitment and follow&#8209;up dominate the timeline.<sup>1</sup></td>
+      </tr>
+      <tr role="row">
+        <th scope="row" role="rowheader"><span class="dot bg-p3"></span>Phase 3</th>
+        <td role="cell" class="num">2.5&ndash;3.3 yr</td>
+        <td role="cell">Statistically powered confirmatory efficacy and safety in thousands of participants. Enrolment, event accrual and endpoint follow&#8209;up set the floor — a function of the disease&rsquo;s biology, not of compute.<sup>1</sup></td>
+      </tr>
+      <tr role="row">
+        <th scope="row" role="rowheader"><span class="dot bg-reg"></span>Regulatory review</th>
+        <td role="cell" class="num">0.3&ndash;2 yr</td>
+        <td role="cell">Statutory assessment windows plus GMP inspection and label negotiation: FDA ~10&ndash;12 months standard (~6 priority); EMA ~210 active days plus clock&#8209;stops; MHRA International Recognition Procedure as fast as 60&ndash;110 days.<sup>7,8</sup></td>
+      </tr>
+      <tr role="row">
+        <th scope="row" role="rowheader"><span class="dot bg-mfg"></span>Manufacturing &amp; scale&#8209;up</th>
+        <td role="cell" class="num">+1&ndash;3 yr</td>
+        <td role="cell">Process development, tech transfer and validation batches; for an established platform much runs in parallel with the clinic, but a slice sits on the critical path. AI&#8209;assisted process development and <em>in silico</em> bioprocess optimisation can trim it <b>at the margins</b> (shown as a slightly shorter block in the AI row). For novel modalities a bespoke, purpose&#8209;built GMP facility can be multi&#8209;year and squarely rate&#8209;limiting — toggle it above.<sup>9</sup></td>
+      </tr>
+    </tbody>
+  </table>
 
   <!-- AMDAHL -->
-  <div class="aside">
+  <div class="note-block">
     <h3>An Amdahl&rsquo;s law for drug development</h3>
     <p><a href="https://en.wikipedia.org/wiki/Amdahl%27s_law" target="_blank" rel="noopener">Amdahl&rsquo;s law</a> is a rule from computing: the overall speed&#8209;up you gain by making one part of a task faster is capped by the fraction of total time that part occupies. Optimise a component that is only a small slice of the whole, and the end&#8209;to&#8209;end gain stays small &mdash; however dramatically that slice itself is accelerated.</p>
     <p>End&#8209;to&#8209;end time behaves like a system with a small compressible fraction (discovery) and a large serial fraction (clinical, regulatory, manufacturing) bounded by biology and statute. As with parallel computing, speeding only the compressible part yields diminishing total returns: if the invariant floor is <span class="eq">f&nbsp;&asymp;&nbsp;0.7</span> of the timeline, the theoretical ceiling on speed&#8209;up from perfect discovery AI is just <span class="eq">1&nbsp;/&nbsp;f&nbsp;&asymp;&nbsp;1.4&times;</span> — a ~30% reduction, no matter how close discovery gets to zero.</p>
@@ -421,22 +440,32 @@
   <h2>A real&#8209;world check</h2>
   <p class="h2-sub">The most&#8209;cited AI drug&#8209;discovery success illustrates the thesis rather than refuting it.</p>
   <div class="case">
-    <div class="tag">Case &middot; INS018_055 (rentosertib) &middot; Insilico Medicine</div>
+    <p class="case-tag">Case &middot; INS018_055 (rentosertib) &middot; Insilico Medicine</p>
     <p>Rentosertib is a TNIK inhibitor for idiopathic pulmonary fibrosis (IPF) and the first drug with <b>both target and molecule generated by AI</b>. <a href="https://insilico.com/casestudy" target="_blank" rel="noopener">Insilico&rsquo;s platform</a> took it from therapeutic hypothesis to a nominated <a href="https://doi.org/10.1038/s41587-024-02143-0" target="_blank" rel="noopener"><b>preclinical candidate in ~18 months</b></a> — the candidate was nominated in <b>December 2020</b>, roughly half the traditional 2.5&ndash;4&#8209;year discovery/preclinical timeline.<sup>5</sup></p>
 
-    <div class="mini" aria-hidden="true">
-      <div class="mini-row"><div class="mini-when">~2019</div><div class="mini-dur hot">AI&#8209;compressed</div><div class="mini-what">Target discovery begins (PandaOmics &rarr; TNIK)</div></div>
-      <div class="mini-row"><div class="mini-when">Dec 2020</div><div class="mini-dur hot">~18 months</div><div class="mini-what"><b>Preclinical candidate nominated</b> &mdash; the fast part ends here</div></div>
-      <div class="mini-row"><div class="mini-when">2021&ndash;2023</div><div class="mini-dur cold">not compressed</div><div class="mini-what">IND&#8209;enabling work &amp; Phase 1 (healthy volunteers, New Zealand &amp; China)</div></div>
-      <div class="mini-row"><div class="mini-when">3 Jun 2025</div><div class="mini-dur cold">~4.5 years</div><div class="mini-what"><b>Phase IIa readout</b> &mdash; 12&#8209;week study, 71 IPF patients (<a href="https://www.nature.com/articles/s41591-025-03743-2" target="_blank" rel="noopener"><i>Nature Medicine</i></a>)</div></div>
-      <div class="mini-row"><div class="mini-when">2026 &rarr;</div><div class="mini-dur cold">years ahead</div><div class="mini-what">Phase III initiated; approval still to come</div></div>
-    </div>
+    <table class="tbl mini stack" role="table">
+      <caption class="sr-only">Rentosertib timeline: which stretches were compressed by AI and which were not</caption>
+      <thead>
+        <tr role="row">
+          <th scope="col" role="columnheader">When</th>
+          <th scope="col" role="columnheader">How long</th>
+          <th scope="col" role="columnheader">What happened</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr role="row" class="hl"><th scope="row" role="rowheader" class="num">~2019</th><td role="cell" class="num">AI&#8209;compressed</td><td role="cell">Target discovery begins (PandaOmics &rarr; TNIK)</td></tr>
+        <tr role="row" class="hl"><th scope="row" role="rowheader" class="num">Dec 2020</th><td role="cell" class="num">~18 months</td><td role="cell"><b>Preclinical candidate nominated</b> &mdash; the fast part ends here</td></tr>
+        <tr role="row"><th scope="row" role="rowheader" class="num">2021&ndash;2023</th><td role="cell" class="num">not compressed</td><td role="cell">IND&#8209;enabling work &amp; Phase 1 (healthy volunteers, New Zealand &amp; China)</td></tr>
+        <tr role="row"><th scope="row" role="rowheader" class="num">3 Jun 2025</th><td role="cell" class="num">~4.5 years</td><td role="cell"><b>Phase IIa readout</b> &mdash; 12&#8209;week study, 71 IPF patients (<a href="https://www.nature.com/articles/s41591-025-03743-2" target="_blank" rel="noopener"><i>Nature Medicine</i></a>)</td></tr>
+        <tr role="row"><th scope="row" role="rowheader" class="num">2026 &rarr;</th><td role="cell" class="num">years ahead</td><td role="cell">Phase III initiated; approval still to come</td></tr>
+      </tbody>
+    </table>
 
-    <p><b>The point is the gap.</b> From the preclinical candidate (December 2020) to a single positive <a href="https://www.nature.com/articles/s41591-025-03743-2" target="_blank" rel="noopener"><b>Phase IIa</b> readout</a> (3 June 2025) was about <b>4.5 years</b> — none of it compressible by discovery AI — and that only reaches a mid&#8209;stage efficacy signal, not approval. <a href="https://www.prnewswire.com/news-releases/insilico-initiates-phase-iii-clinical-trial-for-rentosertib-its-ai-empowered-tnik-inhibitor-for-idiopathic-pulmonary-fibrosis-302819553.html" target="_blank" rel="noopener">Phase III began</a> only in 2026.<sup>6</sup> AI roughly halved the ~18&#8209;month front end; the clinical and regulatory back end proceeded on its usual, biology&#8209;bound clock. That is precisely the shape of the timeline above.</p>
+    <p><b>The point is the gap.</b> From the preclinical candidate (December 2020) to a single positive <a href="https://www.nature.com/articles/s41591-025-03743-2" target="_blank" rel="noopener"><b>Phase IIa</b> readout</a> (3 June 2025) was about <b>4.5 years</b> — none of it compressible by discovery AI — and that only reaches a mid&#8209;stage efficacy signal, not approval. <a href="https://www.prnewswire.com/news-releases/insilico-initiates-phase-iii-clinical-trial-for-rentosertib-its-ai-empowered-tnik-inhibitor-for-idiopathic-pulmonary-fibrosis-302819553.html" target="_blank" rel="noopener">Phase III began</a> only in 2026.<sup>6</sup> AI roughly halved the front end, to ~18 months; the clinical and regulatory back end proceeded on its usual, biology&#8209;bound clock. That is precisely the shape of the timeline above.</p>
   </div>
 
   <!-- SOURCES -->
-  <h2>Sources</h2>
+  <h2 id="sources">Sources</h2>
   <div class="sources">
     <ol>
       <li>BIO / Informa analysis of 9,704 clinical programmes (2011&ndash;2020): mean phase durations — Phase 1 2.3 yr, Phase 2 3.6 yr, Phase 3 3.3 yr, submission&#8209;to&#8209;approval 1.3 yr. Summarised at <a href="https://www.n-side.com/en/insights/whats-the-average-time-to-bring-a-drug-to-market-in-2022/" target="_blank" rel="noopener">n-side.com</a>.</li>
@@ -451,12 +480,16 @@
     </ol>
   </div>
 
-  <footer>
-    Interactive figure &middot; built for illustration and discussion &middot; central estimates with cited ranges<br>
-    The variable component compresses toward zero with AI; the invariant components do not.
-  </footer>
-
 </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>A project of <a href="https://www.longtermresilience.org/">the Centre for Long-Term Resilience</a>. Visualisation by <a href="https://www.fady.phd">Dr Paul-Enguerrand Fady</a>.</p>
+    <p>Interactive figure &middot; built for illustration and discussion &middot; illustrative estimates with cited ranges (see <a href="#sources">Sources</a>).<br>
+    The variable component compresses toward zero with AI; the invariant components do not.</p>
+  </div>
+</footer>
 
 <script>
 (function(){
@@ -469,32 +502,27 @@
   var MFG_NOVEL      = 3.0;   // manufacturing, novel modality (bespoke GMP build)
   var MFG_AI_TRIM    = 0.5;   // yrs AI shaves off manufacturing at full compression
 
-  // truly invariant phases (clinical + regulatory), identical in both pipelines
+  // phases that are identical in both pipelines (preclinical + clinical + regulatory)
   var INV = [
-    {name:"Preclinical", cls:"i1", years:1.5, dark:true},
-    {name:"Phase 1",     cls:"i2", years:1.0, dark:true},
-    {name:"Phase 2",     cls:"i3", years:2.5, dark:false},
-    {name:"Phase 3",     cls:"i4", years:2.5, dark:false},
-    {name:"Regulatory",  cls:"i5", years:1.5, dark:false}
+    {key:"pre", name:"Preclinical", long:"Preclinical / IND-enabling", years:1.5},
+    {key:"p1",  name:"Phase 1",     long:"Phase 1",                    years:1.0},
+    {key:"p2",  name:"Phase 2",     long:"Phase 2",                    years:2.5},
+    {key:"p3",  name:"Phase 3",     long:"Phase 3",                    years:2.5},
+    {key:"reg", name:"Regulatory",  long:"Regulatory review",          years:1.5}
   ];
+  var DISC = {key:"disc", name:"Discovery",     long:"Discovery (variable)"};
+  var MFG  = {key:"mfg",  name:"Manufacturing", long:"Manufacturing / scale-up"};
   function invCore(){ var s=0; for(var i=0;i<INV.length;i++) s+=INV[i].years; return s; } // 9.0
-
-  var LEGEND = [
-    {name:"Discovery (variable)", color:"var(--disc)"},
-    {name:"Preclinical / IND-enabling", color:"var(--inv-1)"},
-    {name:"Phase 1", color:"var(--inv-2)"},
-    {name:"Phase 2", color:"var(--inv-3)"},
-    {name:"Phase 3", color:"var(--inv-4)"},
-    {name:"Regulatory review", color:"var(--inv-5)"},
-    {name:"Manufacturing / scale-up", color:"var(--mfg)"}
-  ];
 
   // ---- element refs ---------------------------------------------------------
   var slider   = document.getElementById("slider");
   var mfg      = document.getElementById("mfgToggle");
+  var figure   = document.getElementById("figure");
   var plot     = document.getElementById("plot");
   var ticksEl  = document.getElementById("ticks");
-  var legendEl = document.getElementById("legend");
+  var keyEl    = document.getElementById("key");
+  var summaryEl= document.getElementById("summary");
+  var tableEl  = document.getElementById("dataTable");
   var rdDisc   = document.getElementById("rdDisc");
   var stTotal  = document.getElementById("stTotal");
   var stTotalSub = document.getElementById("stTotalSub");
@@ -521,6 +549,17 @@
     var a = Math.log10(TRAD_DISCOVERY), b = Math.log10(MIN_DISCOVERY);
     return (Math.log10(d)-a)/(b-a)*100;
   }
+  function curD(){ return discFromSlider(parseFloat(slider.value)); }
+
+  // the seven segments of one pipeline, in order, from the same numbers the model uses
+  function segments(d, mfgYears){
+    var list = [{key:DISC.key, name:DISC.name, long:DISC.long, years:d, dur:fmtDur(d)}];
+    for(var i=0;i<INV.length;i++){
+      list.push({key:INV[i].key, name:INV[i].name, long:INV[i].long, years:INV[i].years, dur:fmtYears(INV[i].years)});
+    }
+    list.push({key:MFG.key, name:MFG.name, long:MFG.long, years:mfgYears, dur:fmtYears(mfgYears)});
+    return list;
+  }
 
   // ---- formatting (units spelled out in full) ------------------------------
   function nfmt(x){ var v=Math.round(x*10)/10; return (v%1===0)? String(v) : v.toFixed(1); }
@@ -535,6 +574,7 @@
     return (day<=1 ? "1 day" : day+" days");
   }
   function fmtPct(v){ return Math.round(v)+"%"; }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
   // ---- number tween --------------------------------------------------------
   var tweens = {};
@@ -558,220 +598,194 @@
   }
 
   // ---- scaffolding ---------------------------------------------------------
-  function buildLegend(){
-    var html = "";
-    for(var i=0;i<LEGEND.length;i++){
-      html += '<span class="lg"><span class="sw" style="background:'+LEGEND[i].color+'"></span>'+LEGEND[i].name+'</span>';
+  function buildKey(){
+    var segs = segments(TRAD_DISCOVERY, MFG_BASE), html = "";
+    for(var i=0;i<segs.length;i++){
+      html += '<li><span class="sw bg-'+segs[i].key+'"></span><span><span class="key-n">'+(i+1)+'&nbsp;</span>'+esc(segs[i].long)+'</span></li>';
     }
-    legendEl.innerHTML = html;
+    keyEl.innerHTML = html;
   }
 
   function buildTicks(){
+    // The end mark is labelled with the slider's actual minimum, so label and readout cannot disagree.
     var marks = [
-      {d:TRAD_DISCOVERY, top:"Status quo ex ante",            sub:"",                       cls:"edge-l"},
+      {d:TRAD_DISCOVERY, top:"Status quo ex ante",            sub:"",                       cls:"edge-l row-b"},
       {d:1.25,           top:"Current AI-enabled status quo", sub:"\u2248 12\u201318 months", cls:""},
-      {d:0.3,            top:"Months",                        sub:"",                       cls:""},
-      {d:MIN_DISCOVERY,  top:"Same day",                      sub:"projected",              cls:"edge-r"}
+      {d:0.3,            top:"Months",                        sub:"",                       cls:"row-b"},
+      {d:MIN_DISCOVERY,  top:fmtDur(MIN_DISCOVERY),           sub:"projected",              cls:"edge-r"}
     ];
     var html = "";
     for(var i=0;i<marks.length;i++){
       var s = Math.max(0, Math.min(100, sliderFromDisc(marks[i].d)));
-      html += '<span class="tick '+marks[i].cls+'" style="left:'+s+'%">'+marks[i].top+
-              (marks[i].sub?'<br><span class="t-sub">'+marks[i].sub+'</span>':'')+'</span>';
+      html += '<span class="tick '+marks[i].cls+'" style="left:'+s+'%">'+esc(marks[i].top)+
+              (marks[i].sub?' <span class="t-sub">'+esc(marks[i].sub)+'</span>':'')+'</span>';
     }
     ticksEl.innerHTML = html;
   }
 
-  // ---- chart rendering (flexbox, fully responsive) -------------------------
+  // ---- chart rendering (SVG drawn at the container's width, up to 670) -----
   var GRID_STEP = 2;
-  var nodes = null;
-
-  function gridAndAxis(total){
-    var g="", a="";
-    for(var y=0; y<=total+0.001; y+=GRID_STEP){
-      var pct = y/total*100;
-      g += '<div class="gridline'+(y===0?" zero":"")+'" style="left:'+pct+'%"></div>';
-      a += '<span class="axis-num'+(y===0?" edge-l":"")+'" style="left:'+pct+'%">'+y+'</span>';
-    }
-    return {grid:g, axis:a};
-  }
-
-  function segEl(name, durText, cls, dark, grow){
-    return '<div class="seg '+cls+(dark?' dark-text':'')+'" style="flex:'+grow+' 1 0">'+
-             '<span class="seg-name">'+name+'</span>'+
-             (durText!==null ? '<span class="seg-dur">'+durText+'</span>' : '')+
-           '</div>';
-  }
-
-  function invSegsMarkup(){
-    var h="";
-    for(var i=0;i<INV.length;i++){
-      h += segEl(INV[i].name, fmtYears(INV[i].years), 'inv '+INV[i].cls, INV[i].dark, INV[i].years);
-    }
-    return h;
-  }
-
-  // graceful label fitting: decide visibility from each segment's TARGET width
-  // (computed from flex values, so it is independent of the flex-grow transition)
-  // and canvas-measured text width (independent of the DOM mid-transition).
-  var _cctx = document.createElement('canvas').getContext('2d');
-  var NAME_FONT = "600 10.5px 'IBM Plex Sans', system-ui, sans-serif";
-  var DUR_FONT  = "400 9.5px 'IBM Plex Mono', monospace";
+  var _cctx = document.createElement("canvas").getContext("2d");
+  var rootStyle = getComputedStyle(document.documentElement);
+  var NAME_FONT = "500 12px " + (rootStyle.getPropertyValue("--font-text").trim() || "sans-serif");
+  var MONO_FONT = "500 12px " + (rootStyle.getPropertyValue("--font-mono").trim() || "monospace");
   function measure(txt, font){ _cctx.font = font; return _cctx.measureText(txt).width; }
 
-  function fitLabels(bar){
-    if(!bar) return;
-    var kids = bar.children, total = 0, i;
-    for(i=0;i<kids.length;i++){ total += (parseFloat(kids[i].style.flexGrow)||0); }
-    var barW = bar.clientWidth || bar.offsetWidth;
-    if(!barW || !total) return;
-    for(i=0;i<kids.length;i++){
-      var s = kids[i];
-      if(s.className.indexOf('spacer') > -1) continue;
-      var nm = s.querySelector('.seg-name');
-      var du = s.querySelector('.seg-dur');
-      if(!nm) continue;
-      var grow = parseFloat(s.style.flexGrow) || 0;
-      var segW = (grow/total) * barW;
-      var contentW = segW - 14;                 // seg padding 7px each side
-      nm.style.display = ''; nm.style.whiteSpace = 'nowrap';
-      if(du) du.style.display = '';
-      if(segW < 26){ nm.style.display='none'; if(du) du.style.display='none'; continue; }
-      var nameW = measure(nm.textContent, NAME_FONT);
-      if(nameW <= contentW - 2){
-        var durTxt = du ? du.textContent : "";
-        var durW = durTxt ? measure(durTxt, DUR_FONT) : 0;
-        if(du) du.style.display = (segW >= 54 && durW <= contentW - 2) ? '' : 'none';
-      } else {
-        var parts = nm.textContent.split(/[\s\u00AD]/);
-        var longest = 0;
-        for(var k=0;k<parts.length;k++){ var pw = measure(parts[k], NAME_FONT); if(pw>longest) longest = pw; }
-        if(parts.length > 1 && longest <= contentW - 4){
-          nm.style.whiteSpace = 'normal';
-          if(du) du.style.display = 'none';
+  // one-dimensional label placement: keep order, stay inside 0..W, never overlap
+  function place(items, W, gap){
+    var i, prev = 0;
+    for(i=0;i<items.length;i++){
+      items[i].left = Math.max(items[i].c - items[i].w/2, 0, i ? prev + gap : 0);
+      prev = items[i].left + items[i].w;
+    }
+    var bound = W;
+    for(i=items.length-1;i>=0;i--){
+      if(items[i].left + items[i].w > bound) items[i].left = bound - items[i].w;
+      bound = items[i].left - gap;
+    }
+  }
+
+  function render(){
+    var d = curD(), T = tradTotal(), acc = accTotal(d), saved = T - acc;
+    var cw = plot.clientWidth || 670;
+    var W = Math.max(280, Math.min(670, Math.round(cw)));
+    var wide = W >= 560;                       // room for name + duration above every segment
+    figure.classList.toggle("is-narrow", !wide);
+
+    var x0 = 0.5, x1 = W - 0.5, sx = (x1 - x0) / T;
+    function X(y){ return x0 + y*sx; }
+    function r(n){ return Math.round(n*100)/100; }
+
+    // vertical layout
+    var L = wide
+      ? {head:12, name:36, dur:51, leadTop:56, barTop:68, barH:36, pitch:132}
+      : {head:12, num:34, leadTop:38, barTop:46, barH:30, pitch:102};
+    var bar2Bottom = L.pitch + L.barTop + L.barH;
+    var savedY = bar2Bottom + 18, axisY = bar2Bottom + 30, H = axisY + 40;
+
+    var rows = [
+      {label:"Status quo ex ante",  total:T,   segs:segments(TRAD_DISCOVERY, mfgTrad())},
+      {label:"AI-enabled pipeline", total:acc, segs:segments(d, mfgAI(d))}
+    ];
+
+    var s = "";
+    var i, y;
+
+    // grid lines (kept out of the label rows: a short tick under the first bar, then from the
+    // second bar down to the axis) and the axis
+    for(y=0; y<=T+0.001; y+=GRID_STEP){
+      s += '<line class="grid" x1="'+r(X(y))+'" x2="'+r(X(y))+'" y1="'+L.barTop+'" y2="'+(L.barTop+L.barH+6)+'"/>';
+      s += '<line class="grid" x1="'+r(X(y))+'" x2="'+r(X(y))+'" y1="'+(L.pitch+L.barTop)+'" y2="'+axisY+'"/>';
+    }
+    s += '<line class="axis" x1="'+x0+'" x2="'+x1+'" y1="'+axisY+'" y2="'+axisY+'"/>';
+    for(y=0; y<=T+0.001; y+=GRID_STEP){
+      var ax = X(y), anchor = (y===0) ? "start" : (ax > W-10 ? "end" : "middle");
+      s += '<text class="t-mono" x="'+r(y===0?0:(anchor==="end"?W:ax))+'" y="'+(axisY+16)+'" text-anchor="'+anchor+'">'+y+'</text>';
+    }
+    s += '<text class="t-mono" x="'+r(W/2)+'" y="'+(axisY+34)+'" text-anchor="middle">YEARS</text>';
+
+    for(var ri=0; ri<rows.length; ri++){
+      var row = rows[ri], oy = ri*L.pitch, segs = row.segs, start = 0, blocks = [];
+      var barTop = oy + L.barTop;
+
+      // row heading and total
+      s += '<text class="t-mono halo" x="0" y="'+(oy+L.head)+'">'+esc(row.label.toUpperCase())+'</text>';
+      s += '<text class="t-mono halo" x="'+W+'" y="'+(oy+L.head)+'" text-anchor="end">'+esc(fmtYears(row.total).toUpperCase())+'</text>';
+
+      // segments, with a 1px cream gap between neighbours
+      for(i=0;i<segs.length;i++){
+        var sxp = X(start), wpx = segs[i].years*sx;
+        s += '<rect class="f-'+segs[i].key+'" x="'+r(sxp)+'" y="'+barTop+'" width="'+r(Math.max(wpx-1, Math.min(wpx, 1.5)))+'" height="'+L.barH+'"/>';
+        var durTxt = segs[i].dur.toUpperCase(), numTxt = String(i+1);
+        blocks.push({
+          c: sxp + wpx/2,
+          w: wide ? Math.max(measure(segs[i].name, NAME_FONT), measure(durTxt, MONO_FONT)) : measure(numTxt, MONO_FONT),
+          name: segs[i].name, dur: durTxt, num: numTxt
+        });
+        start += segs[i].years;
+      }
+      s += '<rect class="outline" x="'+x0+'" y="'+(barTop+0.5)+'" width="'+r(X(row.total)-x0-1)+'" height="'+(L.barH-1)+'"/>';
+
+      // time saved: dashed outline of the part of the status quo that has gone
+      if(ri===1 && saved > 0.05){
+        s += '<rect class="ghost" x="'+r(X(acc)+1)+'" y="'+(barTop+0.5)+'" width="'+r(Math.max(x1-X(acc)-1,1))+'" height="'+(L.barH-1)+'"/>';
+        s += '<text class="t-mono halo" x="'+W+'" y="'+savedY+'" text-anchor="end">\u2248 '+esc(fmtYears(saved).toUpperCase())+' SAVED</text>';
+      }
+
+      // direct labels with leader lines
+      place(blocks, W, wide ? 10 : 5);
+      for(i=0;i<blocks.length;i++){
+        var b = blocks[i], cx = b.left + b.w/2;
+        s += '<line class="lead" x1="'+r(cx)+'" y1="'+(oy+L.leadTop)+'" x2="'+r(b.c)+'" y2="'+(barTop-1)+'"/>';
+        if(wide){
+          s += '<text class="t-name halo" x="'+r(cx)+'" y="'+(oy+L.name)+'" text-anchor="middle">'+esc(b.name)+'</text>';
+          s += '<text class="t-mono t-soft halo" x="'+r(cx)+'" y="'+(oy+L.dur)+'" text-anchor="middle">'+esc(b.dur)+'</text>';
         } else {
-          nm.style.display = 'none';
-          if(du) du.style.display = 'none';
+          s += '<text class="t-mono halo" x="'+r(cx)+'" y="'+(oy+L.num)+'" text-anchor="middle">'+b.num+'</text>';
         }
       }
     }
+
+    plot.innerHTML = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(altText(d, T, acc))+'" focusable="false">'+s+'</svg>';
   }
 
-  function positionSaved(d, T){
-    var acc = accTotal(d);
-    var accEndPct = acc/T*100;
-    var savedPct = 100 - accEndPct;
-    var savedYears = T - acc;
-    var br  = nodes ? nodes.savedBr  : document.getElementById("savedBr");
-    var lbl = nodes ? nodes.savedLbl : document.getElementById("savedLbl");
-    if(!br) return;
-    if(savedPct > 2.5 && savedYears > 0.05){
-      br.style.display = "block";
-      br.style.left  = accEndPct + "%";
-      br.style.width = savedPct + "%";
-      if(lbl) lbl.textContent = "\u2248 " + fmtYears(savedYears) + " saved";
-    } else {
-      br.style.display = "none";
+  // ---- text alternatives, generated from the same numbers ------------------
+  function altText(d, T, acc){
+    var saved = T - acc, pct = saved/T*100;
+    var base = "Two stacked bars on a shared scale of years. Status quo ex ante: "+fmtYears(T)+
+               " (discovery "+fmtDur(TRAD_DISCOVERY)+", then preclinical, three clinical phases and regulatory review totalling "+
+               fmtYears(invCore())+", then manufacturing "+fmtYears(mfgTrad())+"). ";
+    if(saved <= 0.05){
+      return base + "AI-enabled pipeline with discovery at "+fmtDur(d)+": "+fmtYears(acc)+", effectively the same.";
     }
+    return base + "AI-enabled pipeline with discovery compressed to "+fmtDur(d)+": "+fmtYears(acc)+
+           ", only "+fmtYears(saved)+" ("+fmtPct(pct)+") shorter, because the "+fmtYears(invCore())+
+           " of preclinical, clinical and regulatory work do not change and manufacturing is "+fmtYears(mfgAI(d))+".";
   }
 
-  function rebuild(){
-    var d = discFromSlider(parseFloat(slider.value));
-    var T = tradTotal();
-    var ga = gridAndAxis(T);
-    plot.classList.add("no-anim");
-
-    // min-width keeps narrow phases legible; the card scrolls horizontally below it
-    plot.style.minWidth = Math.max(680, Math.round(T*54)) + "px";
-
-    var mt = mfgTrad(), ma = mfgAI(d);
-    var accSaved = T - accTotal(d);
-
-    var html = "";
-
-    // row 1 — status quo ex ante (reference)
-    html += '<div class="prow">'
-         +    '<div class="prow-top"><span class="prow-label">Status quo ex ante</span>'
-         +      '<span class="prow-total">'+fmtYears(T)+'</span></div>'
-         +    '<div class="track"><div class="grid">'+ga.grid+'</div>'
-         +      '<div class="bar" id="tradBar">'
-         +        segEl('Discovery', fmtDur(TRAD_DISCOVERY), 'discovery', false, TRAD_DISCOVERY)
-         +        invSegsMarkup()
-         +        segEl('Manu\u00ADfacturing', fmtYears(mt), 'inv mfg', true, mt)
-         +      '</div></div>'
-         +  '</div>';
-
-    // row 2 — current AI-enabled pipeline
-    html += '<div class="prow prow-acc">'
-         +    '<div class="prow-top"><span class="prow-label">Current AI-enabled pipeline</span>'
-         +      '<span class="prow-total accent" id="accTot">'+fmtYears(accTotal(d))+'</span></div>'
-         +    '<div class="track"><div class="grid">'+ga.grid+'</div>'
-         +      '<div class="bar" id="accBar">'
-         +        segEl('Discovery', fmtDur(d), 'discovery', false, Math.max(d,0.0001))
-         +        invSegsMarkup()
-         +        segEl('Manu\u00ADfacturing', fmtYears(ma), 'inv mfg', true, ma)
-         +        '<div class="seg spacer" style="flex:'+Math.max(accSaved,0.0001)+' 1 0"></div>'
-         +      '</div>'
-         +      '<div class="saved" id="savedBr"><span class="saved-lbl" id="savedLbl"></span></div>'
-         +    '</div>'
-         +  '</div>';
-
-    // axis
-    html += '<div class="axis-row">'+ga.axis+'</div>';
-
-    plot.innerHTML = html;
-
-    nodes = {
-      accBar:    document.getElementById("accBar"),
-      accDisc:   document.querySelector("#accBar .seg.discovery"),
-      accMfg:    document.querySelector("#accBar .seg.mfg"),
-      accSpacer: document.querySelector("#accBar .spacer"),
-      accTot:    document.getElementById("accTot"),
-      savedBr:   document.getElementById("savedBr"),
-      savedLbl:  document.getElementById("savedLbl"),
-      T: T
-    };
-
-    positionSaved(d, T);
-    fitLabels(document.getElementById("tradBar"));
-    fitLabels(nodes.accBar);
-
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ plot.classList.remove("no-anim"); }); });
-  }
-
-  function animateAcc(){
-    if(!nodes) return;
-    var d = discFromSlider(parseFloat(slider.value));
-    var T = nodes.T;
-    var ma = mfgAI(d);
-    var acc = accTotal(d);
-    var accSaved = T - acc;
-
-    if(nodes.accDisc){
-      nodes.accDisc.style.flexGrow = String(Math.max(d,0.0001));
-      var dd = nodes.accDisc.querySelector('.seg-dur'); if(dd) dd.textContent = fmtDur(d);
+  function summaryText(d, T, acc){
+    var saved = T - acc, pct = saved/T*100;
+    if(saved <= 0.05){
+      return "With discovery at "+fmtDur(d)+", time to patient access is "+fmtYears(acc)+", the same as the status quo.";
     }
-    if(nodes.accMfg){
-      nodes.accMfg.style.flexGrow = String(ma);
-      var md = nodes.accMfg.querySelector('.seg-dur'); if(md) md.textContent = fmtYears(ma);
-    }
-    if(nodes.accSpacer){ nodes.accSpacer.style.flexGrow = String(Math.max(accSaved,0.0001)); }
-    if(nodes.accTot){ nodes.accTot.textContent = fmtYears(acc); }
-
-    positionSaved(d, T);
-    fitLabels(nodes.accBar);
+    return "With discovery at "+fmtDur(d)+", time to patient access is "+fmtYears(acc)+", against "+fmtYears(T)+
+           " in the status quo: "+fmtYears(saved)+" ("+fmtPct(pct)+") saved.";
   }
 
-  // ---- update everything (stats + readouts) --------------------------------
-  function update(fullRebuild){
-    var d = discFromSlider(parseFloat(slider.value));
+  function buildTable(d, T, acc){
+    var a = segments(TRAD_DISCOVERY, mfgTrad()), b = segments(d, mfgAI(d));
+    var h = '<table class="tbl small"><caption class="sr-only">Length of each phase in the two pipelines shown in the chart</caption>'+
+            '<thead><tr><th scope="col">Phase</th><th scope="col">Status quo ex ante</th><th scope="col">AI-enabled pipeline</th><th scope="col">Difference</th></tr></thead><tbody>';
+    for(var i=0;i<a.length;i++){
+      var diff = a[i].years - b[i].years;
+      h += '<tr><th scope="row"><span class="dot bg-'+a[i].key+'"></span>'+esc(a[i].long)+'</th><td>'+esc(a[i].dur)+'</td><td>'+esc(b[i].dur)+'</td><td>'+
+           (Math.round(diff*10) === 0 ? "No change" : esc(fmtYears(diff))+" shorter")+'</td></tr>';
+    }
+    var saved = T - acc;
+    h += '</tbody><tfoot><tr><th scope="row">Total</th><td>'+esc(fmtYears(T))+'</td><td>'+esc(fmtYears(acc))+'</td><td>'+
+         (Math.round(saved*10) === 0 ? "No change" : esc(fmtYears(saved))+" shorter ("+fmtPct(saved/T*100)+")")+'</td></tr></tfoot></table>';
+    tableEl.innerHTML = h;
+  }
+
+  // The spoken/visible summary is updated once the control has been still for a moment,
+  // so a screen reader hears one sentence per adjustment, not one per step.
+  var sumTimer = null;
+  function queueSummary(immediate){
+    clearTimeout(sumTimer);
+    function write(){ var d = curD(); summaryEl.textContent = summaryText(d, tradTotal(), accTotal(d)); }
+    if(immediate){ write(); } else { sumTimer = setTimeout(write, 350); }
+  }
+
+  // ---- update everything ----------------------------------------------------
+  function update(first){
+    var d = curD();
     var T = tradTotal();
     var acc = accTotal(d);
     var saved = T - acc;
     var pct = saved/T*100;
 
     rdDisc.textContent = fmtDur(d);
-    slider.setAttribute("aria-valuetext", "Discovery "+fmtDur(d)+"; time to patient "+fmtYears(acc));
+    slider.setAttribute("aria-valuetext", "Discovery phase "+fmtDur(d));
 
     setNum(stTotal, acc, fmtYears);
     stTotalSub.textContent = "of "+fmtYears(T)+" status quo";
@@ -780,27 +794,31 @@
     setNum(stPct, pct, fmtPct);
     setNum(stFloor, invCore(), fmtYears);
 
-    if(fullRebuild){ rebuild(); } else { animateAcc(); }
+    render();
+    buildTable(d, T, acc);
+    queueSummary(first === true);
   }
 
   // ---- events --------------------------------------------------------------
   slider.addEventListener("input", function(){ update(false); });
-  mfg.addEventListener("change", function(){ update(true); });
+  mfg.addEventListener("change", function(){ update(false); });
 
-  var rt;
+  var rt, lastW = plot.clientWidth;
   window.addEventListener("resize", function(){
     clearTimeout(rt);
-    rt = setTimeout(function(){ update(true); }, 120);
+    rt = setTimeout(function(){
+      if(plot.clientWidth !== lastW){ lastW = plot.clientWidth; render(); }
+    }, 120);
   });
 
   // ---- init ----------------------------------------------------------------
-  buildLegend();
+  buildKey();
   buildTicks();
   update(true);
 
   // web fonts change text metrics; re-measure once they are ready
   if(document.fonts && document.fonts.ready){
-    document.fonts.ready.then(function(){ update(true); });
+    document.fonts.ready.then(function(){ render(); });
   }
 
 })();
