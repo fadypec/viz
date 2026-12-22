@@ -375,11 +375,11 @@ svg text { font-family: var(--font); }
   <div class="section-label">Risk & Threat</div>
   <a href="#viz7">7. Expected Annual Loss</a>
   <a href="#viz8">8. Risk by Sequence Length</a>
-  <a href="#viz9">9. Risk Reduction Sankey</a>
+  <a href="#viz9">9. Risk Reduction Pathway</a>
 
   <div class="section-label">Sensitivity</div>
-  <a href="#viz10">10. Tornado Diagram</a>
-  <a href="#viz11">11. Monte Carlo Distribution</a>
+  <a href="#viz10">10. Key Variable Sensitivity</a>
+  <a href="#viz11">11. Range of Net Benefit</a>
 
   <div class="section-label">Market & Industry</div>
   <a href="#viz12">12. Order Distribution</a>
@@ -423,7 +423,7 @@ svg text { font-family: var(--font); }
 
   <div class="card" id="viz3">
     <h3>3. Discounted Annual Costs and Benefits Over Time (2027&ndash;2046)</h3>
-    <div class="subtitle">Figure 2 — Growth driven by expanding synthetic nucleic acid market. Confidence bands show 5th&ndash;95th percentile.</div>
+    <div class="subtitle">After Figure 2 — Growth driven by the expanding synthetic nucleic acid market. Lines pass through the report&rsquo;s published values for 2027, 2036 and 2046 (Table 1, marked with dots); the years between are interpolated at a constant growth rate. Bands show the 5th&ndash;95th percentile range.</div>
     <div class="chart-container"><svg id="chart3"></svg></div>
   </div>
 
@@ -465,7 +465,7 @@ svg text { font-family: var(--font); }
 
   <div class="card" id="viz9">
     <h3>9. Risk Reduction Pathway</h3>
-    <div class="subtitle">How baseline pandemic risk is filtered through the UK screening policy to arrive at expected benefit.</div>
+    <div class="subtitle">How overall human-caused pandemic risk narrows to the share a UK mandate can block: roughly 20% &times; 1.6% &times; 60% &asymp; 0.2% of that risk (report, footnote 8). Not to scale after the first split: the UK share is enlarged so that it can be seen.</div>
     <div class="chart-container"><svg id="chart9"></svg></div>
   </div>
 
@@ -473,14 +473,14 @@ svg text { font-family: var(--font); }
   <h2 class="section-title" id="sec4">Sensitivity Analysis</h2>
 
   <div class="card" id="viz10">
-    <h3>10. Tornado Diagram — Key Variable Sensitivity</h3>
-    <div class="subtitle">Annex C — Impact on average annual net benefit when each variable moves across its distribution range.</div>
+    <h3>10. Key Variable Sensitivity</h3>
+    <div class="subtitle">Annex C, Table C1 — the ten inputs that net benefit is most sensitive to. Each bar is an elasticity: the percentage change in net benefit for a 1% change in that input (absolute value).</div>
     <div class="chart-container"><svg id="chart10"></svg></div>
   </div>
 
   <div class="card" id="viz11">
-    <h3>11. Distribution of Net Benefit Outcomes</h3>
-    <div class="subtitle">Monte Carlo simulation results — distribution of annual average net direct benefit to the UK.</div>
+    <h3>11. Range of Net Benefit Outcomes</h3>
+    <div class="subtitle">Table 1 — net direct benefit to the UK from the model&rsquo;s simulations: mean (dot) with the 5th&ndash;95th percentile range (bar). Values in &pound; millions per year.</div>
     <div class="chart-container"><svg id="chart11"></svg></div>
   </div>
 
@@ -540,13 +540,13 @@ svg text { font-family: var(--font); }
 
   <div class="card" id="viz19">
     <h3>19. Parameter Explorer</h3>
-    <div class="subtitle">Adjust key input variables to see approximate impact on annual net benefit to the UK.</div>
+    <div class="subtitle">Adjust key input variables to see the approximate effect on annual net benefit to the UK. This is a simplified scaling of the report&rsquo;s average-year results (Table 1), not the full model.</div>
     <div id="param-explorer"></div>
   </div>
 
   <div class="card" id="viz20">
     <h3>20. Key Input Variable Distributions</h3>
-    <div class="subtitle">The model uses probability distributions, not point estimates. Shown as mean [5th, 95th percentile].</div>
+    <div class="subtitle">The model uses probability distributions, not point estimates. Shown as mean [5th, 95th percentile]; the marker shows where the mean falls within that range.</div>
     <div class="dist-grid" id="dist-gallery"></div>
   </div>
 
@@ -578,6 +578,19 @@ const table1 = {
   rdValueLoss:      [7.3, 19, 57, 25],
   accidentReduction:[12, 31, 92, 40],
   attackReduction:  [52, 140, 400, 170]
+};
+
+// Table 1 totals: mean [5th, 95th percentile] for the three published years and the 20-year average
+const table1Totals = {
+  years: [2027, 2036, 2046],
+  cost:    [{ mean: 18, lo: 6.9, hi: 41 },  { mean: 47, lo: 9, hi: 160 },   { mean: 140, lo: 27, hi: 480 }],
+  benefit: [{ mean: 64, lo: 9.1, hi: 190 }, { mean: 170, lo: 12, hi: 750 }, { mean: 490, lo: 35, hi: 2200 }],
+  net: [
+    { label: '2027', mean: 46, lo: -15, hi: 170 },
+    { label: '2036', mean: 120, lo: -19, hi: 650 },
+    { label: '2046', mean: 350, lo: -57, hi: 1900 },
+    { label: 'Average 2027\u20132046', mean: 150, lo: -25, hi: 830 }
+  ]
 };
 
 // Table A1: Per-order data
@@ -615,34 +628,20 @@ const riskByLength = [
   { cat: 'Very short (<31bp)', pct: 3, lo: 2, hi: 4, color: '#A8DADC' }
 ];
 
-// Sensitivity variables (derived from Annex C discussion)
+// Annex C, Table C1: the ten inputs net benefit is most sensitive to.
+// Effect = elasticity: % change in net benefit for a 1% change in the input (absolute value).
 const sensitivityVars = [
-  { name: 'Total cost of pandemic (COVID-based)', low: -80, high: 300 },
-  { name: 'Annual probability of large event (1.5%)', low: -60, high: 200 },
-  { name: 'UK synthetic nucleic acid market size', low: -50, high: 100 },
-  { name: 'Probability attack on UK soil', low: -40, high: 90 },
-  { name: 'Proportion of risk from synthetic nucleic acids', low: -35, high: 70 },
-  { name: 'Baseline voluntary screening rate (32%)', low: -30, high: 50 },
-  { name: 'Price per basepair of oligos', low: -25, high: 40 },
-  { name: '% of oligo orders in 51-200bp range', low: -15, high: 25 }
+  { name: 'Harm of a COVID-19-scale pandemic', effect: 177 },
+  { name: 'Annual chance of a human-caused large transmissible event', effect: 177 },
+  { name: 'UK attack risk multiple', effect: 147 },
+  { name: 'Chance an attack uses the commercial market', effect: 146 },
+  { name: 'Proportion of risk that is accidental', effect: 132 },
+  { name: 'UK synthesis market annual revenue (2024)', effect: 110 },
+  { name: 'Worldwide gene orders (>200bp)', effect: 87 },
+  { name: 'Worldwide oligo revenue (<200bp)', effect: 76 },
+  { name: 'Predicted compliance rates', effect: 75 },
+  { name: 'Size of gene-length sequences (bp)', effect: 40 }
 ];
-
-// Monte Carlo approximate distribution (synthetic based on reported stats)
-// Mean=150, 5th=-25, 95th=830, 84% positive
-function generateMCData() {
-  const data = [];
-  // Use a mixture to approximate: ~84% centered around 200, ~16% centered around -50
-  for (let i = 0; i < 1000; i++) {
-    let v;
-    if (Math.random() < 0.84) {
-      v = 200 + (Math.random() + Math.random() + Math.random() - 1.5) * 400;
-    } else {
-      v = -50 + (Math.random() + Math.random() + Math.random() - 1.5) * 120;
-    }
-    data.push(v);
-  }
-  return data;
-}
 
 // Screening tools
 const screeningTools = ['Aclid', 'FAST-NA (RTX)', 'UltraSeq (Battelle)', 'Common Mechanism (IBBIS)', 'SecureDNA'];
@@ -660,7 +659,7 @@ const inputDists = [
   { name: 'Long oligos as % of all orders', mean: '12%', lo: '4%', hi: '22%', type: 'Market' },
   { name: 'Short oligos as % of all orders', mean: '10%', lo: '7%', hi: '17%', type: 'Market' },
   { name: 'UK DNA synthesis market (2024)', mean: '$200M', lo: '$150M', hi: '$250M', type: 'Market' },
-  { name: 'Research value per rejected gene order', mean: '£8,000', lo: '£150', hi: '£2,000', type: 'Cost' },
+  { name: 'Research value per rejected gene order', mean: '£8,000', lo: '£150', hi: '£2,000', type: 'Cost', note: 'Highly skewed: the mean lies above the 95th percentile (Annex A).' },
   { name: 'Intl. adoption if UK mandates (by 2040)', mean: '22%', lo: '5%', hi: '40%', type: 'Benefit' },
   { name: 'Productivity loss multiplier', mean: '1-3x', lo: '1x', hi: '3x', type: 'Cost' },
   { name: 'Screening blocks ~60% of events', mean: '60%', lo: '40%', hi: '80%', type: 'Benefit' },
@@ -846,18 +845,24 @@ function createSVG(selector, w, h, margin) {
   const w = 700, h = 320, m = { top: 20, right: 30, bottom: 40, left: 60 };
   const svg = createSVG('#chart3', w, h, m);
 
-  // Generate yearly data (interpolating from known points)
+  // Yearly series through the three published years (Table 1: 2027, 2036, 2046).
+  // Years in between are interpolated at a constant growth rate (the report's market-growth driver).
   const years = d3.range(2027, 2047);
-  const costData = years.map(yr => {
-    const t = (yr - 2027) / 19;
-    const mean = 18 + t * (140 - 18);
-    return { year: yr, mean, lo: mean * 0.38, hi: mean * 2.3 };
-  });
-  const benData = years.map(yr => {
-    const t = (yr - 2027) / 19;
-    const mean = 64 + t * (490 - 64);
-    return { year: yr, mean, lo: mean * 0.14, hi: mean * 3.5 };
-  });
+  const knownYears = table1Totals.years;
+  function geo(v0, v1, t) {
+    // constant-growth interpolation; values here are all positive
+    return v0 * Math.pow(v1 / v0, t);
+  }
+  function series(points) {
+    return years.map(yr => {
+      const seg = yr <= knownYears[1] ? 0 : 1;
+      const t = (yr - knownYears[seg]) / (knownYears[seg + 1] - knownYears[seg]);
+      const p0 = points[seg], p1 = points[seg + 1];
+      return { year: yr, mean: geo(p0.mean, p1.mean, t), lo: geo(p0.lo, p1.lo, t), hi: geo(p0.hi, p1.hi, t), published: knownYears.includes(yr) };
+    });
+  }
+  const costData = series(table1Totals.cost);
+  const benData = series(table1Totals.benefit);
 
   const x = d3.scaleLinear().domain([2027, 2046]).range([0, w]);
   const yMax = d3.max(benData, d => d.hi);
@@ -879,6 +884,12 @@ function createSVG(selector, w, h, margin) {
   svg.append('path').datum(benData).attr('d', line).attr('fill', 'none').attr('stroke', '#457B9D').attr('stroke-width', 2.5);
   svg.append('path').datum(costData).attr('d', line).attr('fill', 'none').attr('stroke', '#E63946').attr('stroke-width', 2.5);
 
+  // Dots on the three published years
+  [[benData, '#457B9D'], [costData, '#E63946']].forEach(([data, color]) => {
+    svg.append('g').selectAll('circle').data(data.filter(d => d.published)).enter().append('circle')
+      .attr('cx', d => x(d.year)).attr('cy', d => y(d.mean)).attr('r', 4).attr('fill', color).attr('stroke', '#fff').attr('stroke-width', 1.5);
+  });
+
   // Labels
   svg.append('text').attr('x', x(2044)).attr('y', y(benData[17].mean) - 8).text('Benefits').style('fill', '#457B9D').style('font-size', '12px').style('font-weight', '600');
   svg.append('text').attr('x', x(2044)).attr('y', y(costData[17].mean) + 16).text('Costs').style('fill', '#E63946').style('font-size', '12px').style('font-weight', '600');
@@ -895,7 +906,7 @@ function createSVG(selector, w, h, margin) {
       const idx = yr - 2027;
       if (idx >= 0 && idx < 20) {
         focus.select('.focusLine').attr('x1', x(yr)).attr('x2', x(yr));
-        showTooltip(event, `<b>${yr}</b><br>Benefits: £${benData[idx].mean.toFixed(0)}M [${benData[idx].lo.toFixed(0)}, ${benData[idx].hi.toFixed(0)}]<br>Costs: £${costData[idx].mean.toFixed(0)}M [${costData[idx].lo.toFixed(0)}, ${costData[idx].hi.toFixed(0)}]<br>Net: £${(benData[idx].mean - costData[idx].mean).toFixed(0)}M`);
+        showTooltip(event, `<b>${yr}${benData[idx].published ? ' (published)' : ' (interpolated)'}</b><br>Benefits: £${benData[idx].mean.toFixed(0)}M [${benData[idx].lo.toFixed(0)}, ${benData[idx].hi.toFixed(0)}]<br>Costs: £${costData[idx].mean.toFixed(0)}M [${costData[idx].lo.toFixed(0)}, ${costData[idx].hi.toFixed(0)}]<br>Net: £${(benData[idx].mean - costData[idx].mean).toFixed(0)}M`);
       }
     })
     .on('mouseout', () => { focus.style('display', 'none'); hideTooltip(); });
@@ -1117,21 +1128,25 @@ function createSVG(selector, w, h, margin) {
   const svg = d3.select('#chart9').attr('width', w + m.left + m.right).attr('height', h + m.top + m.bottom)
     .append('g').attr('transform', `translate(${m.left},${m.top})`);
 
+  // Percentages are from footnote 8 of the report. The first split (20% / 80%) is to scale;
+  // the later bands are enlarged for legibility (1.6% of 20% would be a hairline).
   const nodes = [
-    { name: 'Baseline annual risk\n(1.5% large event)' },        // 0
-    { name: 'Events involving\nUK synthesis market' },           // 1
-    { name: 'Events NOT involving\nUK market' },                  // 2
-    { name: 'Blocked by\nscreening (~60%)' },                    // 3
-    { name: 'Not blocked\n(~40%)' },                              // 4
-    { name: 'Risk reduction\nbenefit to UK' },                   // 5
+    { name: 'All human-caused\nlarge-epidemic risk' },                              // 0
+    { name: 'Involves commercially bought\nsynthetic nucleic acids (~20%)' },        // 1
+    { name: 'Other routes (~80%)' },                                                 // 2
+    { name: 'Orders originating\nin the UK (~1.6% of that)' },                       // 3
+    { name: 'Orders from elsewhere' },                                               // 4
+    { name: 'Blocked by UK screening\n(~60%): about 0.2% of\nall human-caused risk' }, // 5
+    { name: 'Not blocked (~40%)' },                                                  // 6
   ];
 
   const links = [
-    { source: 0, target: 1, value: 30 },   // ~1.6% of risk involves UK market synthesis
-    { source: 0, target: 2, value: 70 },   // rest doesn't
-    { source: 1, target: 3, value: 18 },   // 60% blocked
-    { source: 1, target: 4, value: 12 },   // 40% not blocked
-    { source: 3, target: 5, value: 18 },   // blocked = benefit
+    { source: 0, target: 1, value: 20 },
+    { source: 0, target: 2, value: 80 },
+    { source: 1, target: 3, value: 6 },    // enlarged, not to scale
+    { source: 1, target: 4, value: 14 },
+    { source: 3, target: 5, value: 3.6 },  // 60% of the UK band
+    { source: 3, target: 6, value: 2.4 },  // 40% of the UK band
   ];
 
   const sankeyGen = d3.sankey()
@@ -1144,7 +1159,7 @@ function createSVG(selector, w, h, margin) {
     links: links.map(d => ({ ...d }))
   });
 
-  const colorMap = ['#1B3A5C', '#457B9D', '#b2bec3', '#2A9D8F', '#dfe6e9', '#2A9D8F'];
+  const colorMap = ['#1B3A5C', '#457B9D', '#dfe6e9', '#2A9D8F', '#dfe6e9', '#2A9D8F', '#b2bec3'];
 
   svg.append('g').selectAll('rect').data(sNodes).enter().append('rect')
     .attr('x', d => d.x0).attr('y', d => d.y0)
@@ -1153,7 +1168,7 @@ function createSVG(selector, w, h, margin) {
 
   svg.append('g').attr('fill', 'none').selectAll('path').data(sLinks).enter().append('path')
     .attr('d', d3.sankeyLinkHorizontal())
-    .attr('stroke', (d, i) => [colorMap[1], '#dfe6e9', colorMap[3], '#dfe6e9', colorMap[5]][i])
+    .attr('stroke', (d, i) => [colorMap[1], '#dfe6e9', colorMap[3], '#dfe6e9', colorMap[5], '#b2bec3'][i])
     .attr('stroke-width', d => Math.max(1, d.width))
     .attr('opacity', 0.4);
 
@@ -1174,85 +1189,90 @@ function createSVG(selector, w, h, margin) {
 })();
 
 // =====================================================================
-// VIZ 10: Tornado Diagram
+// VIZ 10: Key variable sensitivity (Annex C, Table C1)
 // =====================================================================
 (function viz10() {
-  const w = 500, h = 300, m = { top: 20, right: 40, bottom: 40, left: 280 };
+  const w = 380, h = 340, m = { top: 10, right: 60, bottom: 44, left: 350 };
   const svg = createSVG('#chart10', w, h, m);
 
-  const sorted = [...sensitivityVars].sort((a, b) => (b.high - b.low) - (a.high - a.low));
+  const sorted = [...sensitivityVars].sort((a, b) => b.effect - a.effect);
 
   const y = d3.scaleBand().domain(sorted.map(d => d.name)).range([0, h]).padding(0.25);
-  const xMax = d3.max(sorted, d => Math.max(Math.abs(d.low), Math.abs(d.high)));
-  const x = d3.scaleLinear().domain([-xMax * 1.1, xMax * 1.1]).range([0, w]);
+  const x = d3.scaleLinear().domain([0, 200]).range([0, w]);
 
-  svg.append('g').attr('transform', `translate(0,${h})`).call(d3.axisBottom(x).ticks(6).tickFormat(d => `£${d}M`)).selectAll('text').style('font-size', '10px');
-  svg.append('g').call(d3.axisLeft(y)).selectAll('text').style('font-size', '10.5px');
+  svg.append('g').attr('transform', `translate(0,${h})`).call(d3.axisBottom(x).ticks(4).tickFormat(d => `${d}%`)).selectAll('text').style('font-size', '11px');
+  svg.append('g').call(d3.axisLeft(y).tickSize(0).tickPadding(8)).selectAll('text').style('font-size', '11px');
+  svg.append('text').attr('x', w / 2).attr('y', h + 38).attr('text-anchor', 'middle').style('font-size', '11px').style('fill', '#636e72')
+    .text('Change in net benefit for a 1% change in the input');
 
-  // Zero line
-  svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', h).attr('stroke', '#636e72').attr('stroke-width', 1);
+  // 100% reference: output moves one-for-one with the input
+  svg.append('line').attr('x1', x(100)).attr('x2', x(100)).attr('y1', 0).attr('y2', h)
+    .attr('stroke', '#636e72').attr('stroke-width', 1).attr('stroke-dasharray', '3,3');
 
   sorted.forEach(d => {
-    // Low side (red)
     svg.append('rect')
-      .attr('x', x(d.low)).attr('y', y(d.name))
-      .attr('width', x(0) - x(d.low)).attr('height', y.bandwidth())
-      .attr('fill', '#E63946').attr('opacity', 0.7).attr('rx', 2)
-      .on('mousemove', e => showTooltip(e, `<b>${d.name}</b><br>Low scenario: £${d.low}M change in net benefit`))
+      .attr('x', 0).attr('y', y(d.name))
+      .attr('width', x(d.effect)).attr('height', y.bandwidth())
+      .attr('fill', '#457B9D').attr('opacity', 0.8).attr('rx', 2)
+      .on('mousemove', e => showTooltip(e, `<b>${d.name}</b><br>Elasticity: ${d.effect}%<br>A 1% change in this input changes net benefit by about ${(d.effect / 100).toFixed(2)}%`))
       .on('mouseout', hideTooltip);
-    // High side (blue)
-    svg.append('rect')
-      .attr('x', x(0)).attr('y', y(d.name))
-      .attr('width', x(d.high) - x(0)).attr('height', y.bandwidth())
-      .attr('fill', '#457B9D').attr('opacity', 0.7).attr('rx', 2)
-      .on('mousemove', e => showTooltip(e, `<b>${d.name}</b><br>High scenario: +£${d.high}M change in net benefit`))
-      .on('mouseout', hideTooltip);
+    svg.append('text')
+      .attr('x', x(d.effect) + 6).attr('y', y(d.name) + y.bandwidth() / 2).attr('dy', '0.35em')
+      .style('font-size', '11px').style('font-weight', '600').style('fill', '#2d3436').text(`${d.effect}%`);
   });
 })();
 
 // =====================================================================
-// VIZ 11: Monte Carlo Histogram
+// VIZ 11: Range of net benefit outcomes (Table 1, published values only)
 // =====================================================================
 (function viz11() {
-  const w = 600, h = 280, m = { top: 20, right: 30, bottom: 40, left: 50 };
+  const w = 560, h = 220, m = { top: 30, right: 50, bottom: 56, left: 150 };
   const svg = createSVG('#chart11', w, h, m);
 
-  const mcData = generateMCData();
-  const mean = 150, p5 = -25, p95 = 830;
+  const rows = table1Totals.net;
+  const y = d3.scaleBand().domain(rows.map(d => d.label)).range([0, h]).padding(0.45);
+  const x = d3.scaleLinear().domain([-380, 2000]).range([0, w]);
+  const fmt = v => (v < 0 ? '\u2212\u00a3' : '\u00a3') + Math.abs(v) + 'M';
 
-  const x = d3.scaleLinear().domain([d3.min(mcData) - 50, Math.max(d3.max(mcData), 950) + 50]).range([0, w]);
-  const bins = d3.bin().domain(x.domain()).thresholds(50)(mcData);
-  const y = d3.scaleLinear().domain([0, d3.max(bins, d => d.length)]).range([h, 0]);
+  svg.append('g').attr('transform', `translate(0,${h})`).call(d3.axisBottom(x).tickValues([0, 500, 1000, 1500, 2000]).tickFormat(d => fmt(d))).selectAll('text').style('font-size', '11px');
+  svg.append('g').call(d3.axisLeft(y).tickSize(0).tickPadding(10)).selectAll('text').style('font-size', '12px')
+    .style('font-weight', d => d.startsWith('Average') ? '700' : '400');
 
-  svg.append('g').attr('transform', `translate(0,${h})`).call(d3.axisBottom(x).ticks(8).tickFormat(d => `£${d}M`)).selectAll('text').style('font-size', '10px');
-  svg.append('g').call(d3.axisLeft(y).ticks(5)).selectAll('text').style('font-size', '10px');
-  svg.append('text').attr('transform', 'rotate(-90)').attr('y', -38).attr('x', -h / 2).attr('text-anchor', 'middle').style('font-size', '11px').style('fill', '#636e72').text('Number of simulations');
-
-  bins.forEach(bin => {
-    const isPositive = bin.x0 >= 0;
-    svg.append('rect')
-      .attr('x', x(bin.x0) + 1).attr('y', y(bin.length))
-      .attr('width', Math.max(0, x(bin.x1) - x(bin.x0) - 1))
-      .attr('height', h - y(bin.length))
-      .attr('fill', isPositive ? '#457B9D' : '#E63946')
-      .attr('opacity', 0.6);
-  });
-
-  // Reference lines
-  [[mean, 'Mean: £150M', '#1B3A5C', 12, 'start'], [p5, '5th: -£25M', '#E63946', 24, 'start'], [p95, '95th: £830M', '#2A9D8F', 12, 'end']].forEach(([val, label, color, labelY, anchor]) => {
-    svg.append('line').attr('x1', x(val)).attr('x2', x(val)).attr('y1', 0).attr('y2', h)
-      .attr('stroke', color).attr('stroke-width', 2).attr('stroke-dasharray', '4,3');
-    const xOff = anchor === 'end' ? -4 : 4;
-    svg.append('text').attr('x', x(val) + xOff).attr('y', labelY).attr('text-anchor', anchor === 'end' ? 'end' : 'start').style('font-size', '10px').style('fill', color).style('font-weight', '600').text(label);
-  });
-
-  // Zero line
+  // Zero line: to the right of it, benefits exceed costs
   svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', h)
     .attr('stroke', '#2d3436').attr('stroke-width', 1.5);
+  svg.append('text').attr('x', x(0)).attr('y', -16).attr('text-anchor', 'middle').style('font-size', '10px').style('fill', '#636e72').text('Break-even');
+
+  rows.forEach(d => {
+    const cy = y(d.label) + y.bandwidth() / 2;
+    const isAvg = d.label.startsWith('Average');
+    const g = svg.append('g')
+      .on('mousemove', e => showTooltip(e, `<b>${d.label}</b><br>Mean: ${fmt(d.mean)}<br>5th percentile: ${fmt(d.lo)}<br>95th percentile: ${fmt(d.hi)}`))
+      .on('mouseout', hideTooltip);
+    // negative part of the range
+    g.append('rect').attr('x', x(d.lo)).attr('y', cy - 7).attr('width', x(0) - x(d.lo)).attr('height', 14)
+      .attr('fill', '#E63946').attr('opacity', isAvg ? 0.75 : 0.45).attr('rx', 2);
+    // positive part of the range
+    g.append('rect').attr('x', x(0)).attr('y', cy - 7).attr('width', x(d.hi) - x(0)).attr('height', 14)
+      .attr('fill', '#457B9D').attr('opacity', isAvg ? 0.75 : 0.45).attr('rx', 2);
+    // mean
+    g.append('circle').attr('cx', x(d.mean)).attr('cy', cy).attr('r', 6).attr('fill', '#1B3A5C').attr('stroke', '#fff').attr('stroke-width', 2);
+    // printed values, so nothing depends on hovering
+    g.append('text').attr('x', x(d.hi) + 6).attr('y', cy).attr('dy', '0.35em').style('font-size', '11px').style('fill', '#2d3436')
+      .text(d.hi >= 1900 ? '' : fmt(d.hi));
+    g.append('text').attr('x', x(d.mean)).attr('y', cy - 12).attr('text-anchor', 'middle').style('font-size', '11px').style('font-weight', '700').style('fill', '#1B3A5C')
+      .text(fmt(d.mean));
+    g.append('text').attr('x', x(d.lo) - 6).attr('y', cy).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '11px').style('fill', '#2d3436')
+      .text(fmt(d.lo));
+    if (d.hi >= 1900) {
+      g.append('text').attr('x', x(d.hi) - 6).attr('y', cy).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '11px').style('fill', '#fff').style('font-weight', '600')
+        .text(fmt(d.hi));
+    }
+  });
 
   // Annotation
-  svg.append('text').attr('x', w / 2).attr('y', h + 35).attr('text-anchor', 'middle')
-    .style('font-size', '11px').style('fill', '#636e72').text('84% of simulations show benefits exceeding costs');
+  svg.append('text').attr('x', w / 2).attr('y', h + 46).attr('text-anchor', 'middle')
+    .style('font-size', '12px').style('fill', '#2d3436').text('In 84% of the model\u2019s simulations, benefits exceed costs.');
 })();
 
 // =====================================================================
@@ -1594,11 +1614,11 @@ function createSVG(selector, w, h, margin) {
       document.getElementById('val-' + p.id).textContent = p.format(val);
     });
 
-    // Simplified model: net benefit scales roughly linearly with these params
-    // Baseline: prob=1.5%, cost=2500B, market=1.6%, intl=22% → net=150M domestic, 970M with intl
+    // Simplified scaling of the report's average-year results (Table 1):
+    // direct benefit 210M, total cost 60M -> net 150M; with 5-40% foreign adoption, net 970M.
+    // Benefits scale with the three risk inputs; costs are held fixed.
     const factor = (prob / 1.5) * (cost / 2500) * (market / 1.6);
-    const domestic = 150 * factor - 60; // subtract costs which are relatively fixed
-    const domesticNet = Math.max(domestic, domestic); // allow negative
+    const domesticNet = 210 * factor - 60;
     const intlFactor = intl / 22;
     const intlNet = domesticNet + 820 * factor * intlFactor;
 
@@ -1634,12 +1654,19 @@ function createSVG(selector, w, h, margin) {
     // Range bar
     svg.append('rect').attr('x', 2).attr('y', 4).attr('width', 76).attr('height', barH - 8)
       .attr('fill', typeColors[d.type] || '#dfe6e9').attr('opacity', 0.2).attr('rx', 3);
-    // Mean marker
-    svg.append('line').attr('x1', 40).attr('x2', 40).attr('y1', 1).attr('y2', barH - 1)
-      .attr('stroke', typeColors[d.type] || '#636e72').attr('stroke-width', 2);
+    // Mean marker, placed where the mean falls between the 5th and 95th percentile.
+    // Skipped when the values are not single numbers, or the mean lies outside the range.
+    const num = str => { const mt = /^[^0-9]*([0-9][0-9,]*\.?[0-9]*)\s*[%xB]?M?$/.exec(str); return mt ? parseFloat(mt[1].replace(/,/g, '')) : NaN; };
+    const lo = num(d.lo), hi = num(d.hi), mean = num(d.mean);
+    if (isFinite(lo) && isFinite(hi) && isFinite(mean) && hi > lo && mean >= lo && mean <= hi) {
+      const mx = 2 + 76 * (mean - lo) / (hi - lo);
+      svg.append('line').attr('x1', mx).attr('x2', mx).attr('y1', 1).attr('y2', barH - 1)
+        .attr('stroke', typeColors[d.type] || '#636e72').attr('stroke-width', 2);
+    }
     barContainer.append('span').style('font-size', '9px').style('color', '#b2bec3').style('min-width', '42px').style('text-align', 'left').text(d.hi);
 
     card.append('div').attr('class', 'dist-vals').text(d.mean);
+    if (d.note) card.append('div').style('font-size', '10px').style('color', '#636e72').style('margin-top', '4px').text(d.note);
   });
 })();
 
