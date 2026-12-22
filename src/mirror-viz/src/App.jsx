@@ -1,134 +1,248 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RAW_DATA } from './data';
+import { describeGap } from './utils';
 import BubbleMatrix from './components/BubbleMatrix';
 import SankeyFlow from './components/SankeyFlow';
 import NetworkGraph from './components/NetworkGraph';
 import ConstraintAnalysis from './components/ConstraintAnalysis';
 import GovernanceHeatmap from './components/GovernanceHeatmap';
-import ResearchProgrammes from './components/ResearchProgrammes';
+import ResearchProgrammes, { PROGRAMME_COUNT, PROGRAMME_GAP_COUNT } from './components/ResearchProgrammes';
+import AllGapsTable from './components/AllGapsTable';
 import SummaryBar from './components/SummaryBar';
+import GapCard from './components/GapCard';
+
+const REPORT_URL = 'https://stacks.stanford.edu/file/druid:cv716pj4036/Technical%20Report%20on%20Mirror%20Bacteria%20Feasibility%20and%20Risks.pdf';
+const CLTR_URL = 'https://www.longtermresilience.org/';
 
 const VIEWS = [
-  { key: 'bubble', label: 'Bubble Matrix' },
-  { key: 'sankey', label: 'Sankey Flow' },
-  { key: 'network', label: 'Network Graph' },
-  { key: 'constraint', label: 'Constraint Analysis' },
-  { key: 'heatmap', label: 'Chapter \u00d7 Risk Heatmap' },
-  { key: 'programmes', label: 'Research Programmes' },
+  {
+    key: 'bubble', label: 'Bubble matrix', card: true,
+    title: 'Gaps by research answer quality and governance value',
+    note: 'Each marker is one gap, placed in the cell for its two ratings. The order of markers inside a cell has no meaning.',
+  },
+  {
+    key: 'sankey', label: 'Sankey flow', card: false,
+    title: 'From chapter to risk category to recommendation',
+    note: 'How the gaps in each chapter divide between the three risk categories, and how each category divides between recommended and not recommended.',
+  },
+  {
+    key: 'network', label: 'Network graph', card: true,
+    title: 'Gaps by chapter, with their cross-references',
+    note: 'Each marker is one gap, grouped with the others from its chapter.',
+  },
+  {
+    key: 'constraint', label: 'Constraint analysis', card: true,
+    title: 'Evidence gaps by experimental constraint',
+    note: 'Gaps grouped by their primary experimental limitation, largest group first.',
+  },
+  {
+    key: 'heatmap', label: 'Chapter \u00d7 risk heatmap', card: false,
+    title: 'Chapter by risk category, with the recommendation breakdown',
+    note: 'Count of evidence gaps in each chapter and risk category.',
+  },
+  {
+    key: 'programmes', label: 'Research programmes', card: false,
+    title: 'Recommended research organised by lab programme',
+    note: `How the ${PROGRAMME_GAP_COUNT} recommended evidence gaps cluster into ${PROGRAMME_COUNT} methodological programmes. A gap can sit under more than one programme.`,
+  },
+  {
+    key: 'table', label: 'All gaps', card: false,
+    title: `All ${RAW_DATA.length} evidence gaps`,
+    note: 'Every gap in full, with its chapter and page in the Technical Report and the ratings used in the charts.',
+  },
 ];
 
-const SUBTITLES = {
-  bubble: '\u25cb = Recommended   \u25a0 = Not recommended   |   Colour = DURC risk category   |   Solid outline = High Priority   Dashed outline = Low Priority',
-  sankey: 'Flow: Chapter \u2192 Risk Category \u2192 Recommendation',
-  network: 'Nodes coloured by chapter. Edges = explicit cross-references. Clusters outlined. Solid outline = High Priority rec. Dashed = Low Priority rec.',
-  constraint: 'Gaps grouped by primary experimental limitation. Solid outline = High Priority rec. Dashed = Low Priority rec. Colour = DURC risk.',
-  heatmap: 'Count of evidence gaps per chapter \u00d7 risk category. Mini bars show recommendation breakdown.',
-  programmes: '',
+const viewFromHash = () => {
+  const key = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
+  return VIEWS.some(v => v.key === key) ? key : null;
 };
 
+function ExternalLink({ href, children }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}<span className="visually-hidden"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+function Citation({ lower = false }) {
+  return (
+    <>
+      {lower ? 'consolidated' : 'Consolidated'} by the <ExternalLink href={CLTR_URL}>Centre for Long-Term Resilience</ExternalLink> from
+      the <em><ExternalLink href={REPORT_URL}>Technical Report on Mirror Bacteria: Feasibility and Risks</ExternalLink></em> (2024)
+    </>
+  );
+}
+
+// On narrow windows the detail card sits over the bottom of the window. After it has
+// grown to show the focused gap, scroll so the focused marker is not hidden under it.
+function keepClearOfCard(el) {
+  requestAnimationFrame(() => {
+    const card = document.querySelector('.gap-card');
+    if (!card || !el.isConnected) return;
+    const c = card.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const overlaps = r.bottom > c.top && r.top < c.bottom && r.right > c.left && r.left < c.right;
+    if (overlaps && c.top > window.innerHeight / 3) window.scrollBy(0, r.bottom - c.top + 16);
+  });
+}
+
 export default function App() {
-  const [view, setView] = useState('bubble');
+  const [view, setView] = useState(() => viewFromHash() || 'bubble');
   const [hoverId, setHoverId] = useState(null);
-  const [isDark, setIsDark] = useState(false);
+  const [focusId, setFocusId] = useState(null);
+  const [pinnedId, setPinnedId] = useState(null);
+  const tabRefs = useRef({});
 
-  const hovered = hoverId ? RAW_DATA.find(d => d.id === hoverId) : null;
+  const current = VIEWS.find(v => v.key === view);
+  const shownId = hoverId ?? focusId ?? pinnedId;
+  const shown = shownId != null ? RAW_DATA.find(d => d.id === shownId) : null;
 
-  useEffect(() => { document.body.style.background = isDark ? '#1a1b2e' : '#fff'; }, [isDark]);
+  const selectView = useCallback(key => {
+    setView(key);
+    setHoverId(null);
+    setFocusId(null);
+    setPinnedId(null);
+    if (window.history && window.history.replaceState) window.history.replaceState(null, '', `#${key}`);
+  }, []);
 
-  const t = isDark
-    ? { bg: '#1a1b2e', card: '#22243a', cardBorder: '#333650', text: '#d8d8e8', textMuted: '#8888a0', textFaint: '#555568', heading: '#eee', tabBg: '#252840', tabBorder: '#333650', tabActive: '#3498db', hoverCard: '#252840', hoverBorder: '#3a3d55' }
-    : { bg: '#fff', card: '#fff', cardBorder: '#e0e0e0', text: '#333', textMuted: '#777', textFaint: '#bbb', heading: '#1a1a2e', tabBg: '#f5f5f5', tabBorder: '#ddd', tabActive: '#3498db', hoverCard: '#f8f9fa', hoverBorder: '#ddd' };
+  // A link such as /mirrorgaps/#network opens that tab.
+  useEffect(() => {
+    const onHash = () => { const key = viewFromHash(); if (key) setView(key); };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // Escape releases a pinned gap.
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape') setPinnedId(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // What every marker needs to behave as a button that shows the detail card:
+  // the card follows the pointer and keyboard focus, and a click or Enter pins it.
+  const ui = useMemo(() => ({
+    shownId,
+    pinnedId,
+    bind: (d, { native = false } = {}) => {
+      const toggle = () => setPinnedId(p => (p === d.id ? null : d.id));
+      const props = {
+        'data-gap': d.id,
+        'aria-label': describeGap(d),
+        'aria-pressed': pinnedId === d.id,
+        onMouseEnter: () => setHoverId(d.id),
+        onMouseLeave: () => setHoverId(h => (h === d.id ? null : h)),
+        onFocus: e => {
+          if (!e.currentTarget.matches(':focus-visible')) return;
+          setFocusId(d.id);
+          keepClearOfCard(e.currentTarget);
+        },
+        onBlur: () => setFocusId(f => (f === d.id ? null : f)),
+        onClick: toggle,
+      };
+      if (!native) {
+        props.role = 'button';
+        props.onKeyDown = e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+        };
+      }
+      return props;
+    },
+  }), [shownId, pinnedId]);
+
+  const onTabKeyDown = e => {
+    const i = VIEWS.findIndex(v => v.key === view);
+    let j = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % VIEWS.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + VIEWS.length) % VIEWS.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = VIEWS.length - 1;
+    if (j == null) return;
+    e.preventDefault();
+    const key = VIEWS[j].key;
+    selectView(key);
+    const el = tabRefs.current[key];
+    if (el) el.focus();
+  };
 
   return (
-    <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif', background: t.bg, color: t.text, minHeight: '100vh', padding: '24px 32px' }}>
-      {/* Header row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px', color: t.heading }}>
-            Mirror Life Evidence Gaps
-          </h1>
-          <p style={{ fontSize: 13, color: t.textMuted, margin: '0 0 14px' }}>
-            Consolidated by the <a href="https://www.longtermresilience.org/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>Centre for Long-Term Resilience</a> from the <em><a href="https://stacks.stanford.edu/file/druid:cv716pj4036/Technical%20Report%20on%20Mirror%20Bacteria%20Feasibility%20and%20Risks.pdf" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>Technical Report on Mirror Bacteria: Feasibility and Risks</a></em> (2024)
+    <>
+      <a className="cltr-skip" href="#main">Skip to content</a>
+
+      <header className="site-header">
+        <div className="site-header-inner">
+          <a className="site-logo" href={CLTR_URL}>
+            <img src="/brand/cltr-logo-navy.svg" alt="The Centre for Long-Term Resilience" width="168" height="40" />
+          </a>
+          <a href="/">All visualisations</a>
+        </div>
+      </header>
+
+      <div className="page">
+        <div className="intro">
+          <p className="cltr-tag">Biosecurity · Data visualisation</p>
+          <h1>Mirror life <em>evidence gaps</em></h1>
+          <p className="subtitle">
+            {RAW_DATA.length} evidence gaps, <Citation lower />.
           </p>
         </div>
-        <button
-          onClick={() => setIsDark(d => !d)}
-          style={{
-            padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-            border: `1px solid ${t.tabBorder}`, borderRadius: 6,
-            background: isDark ? '#222' : '#f0f0f0', color: t.text,
-          }}
-        >
-          {isDark ? '\u2600\ufe0f Light' : '\u{1f319} Dark'}
-        </button>
-      </div>
 
-      <SummaryBar data={RAW_DATA} isDark={isDark} showRecLegend={view === 'sankey'} />
+        <main id="main" tabIndex={-1}>
+          <p className="about">
+            The research value, governance value, risk category, recommendation and constraint shown for each gap
+            are CLTR’s own assessments. Page numbers refer to the Technical Report. The full list is in
+            the <button type="button" className="text-button" onClick={() => selectView('table')}>All gaps</button> table.
+          </p>
 
-      {/* Tab bar */}
-      <div style={{ display: 'flex', gap: 0, margin: '14px 0 0', borderBottom: `1px solid ${t.tabBorder}` }}>
-        {VIEWS.map(v => (
-          <button
-            key={v.key}
-            onClick={() => { setView(v.key); setHoverId(null); }}
-            style={{
-              padding: '8px 18px',
-              fontSize: 13,
-              fontWeight: view === v.key ? 700 : 400,
-              color: view === v.key ? (isDark ? '#fff' : '#1a1a2e') : t.textMuted,
-              background: view === v.key ? (isDark ? '#1a1a2e' : '#f0f4f8') : 'transparent',
-              border: view === v.key ? `1px solid ${t.tabBorder}` : '1px solid transparent',
-              borderBottom: view === v.key ? `1px solid ${t.bg}` : '1px solid transparent',
-              borderRadius: view === v.key ? '6px 6px 0 0' : 0,
-              marginBottom: -1,
-              cursor: 'pointer',
-              transition: 'all 0.15s',
-            }}
-          >
-            {v.label}
-          </button>
-        ))}
-      </div>
+          <SummaryBar data={RAW_DATA} />
 
-      {/* Subtitle */}
-      {SUBTITLES[view] && (
-        <p style={{ fontSize: 11, color: t.textMuted, margin: '12px 0 4px', fontStyle: view === 'bubble' ? 'normal' : 'normal' }}>
-          {SUBTITLES[view]}
-        </p>
-      )}
-
-      {/* Active visualisation + hover card side by side */}
-      <div style={{ display: 'flex', gap: 20, padding: '12px 0', minHeight: 400, alignItems: 'flex-start' }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {view === 'bubble' && <BubbleMatrix data={RAW_DATA} hoverId={hoverId} setHoverId={setHoverId} isDark={isDark} />}
-          {view === 'sankey' && <SankeyFlow data={RAW_DATA} isDark={isDark} />}
-          {view === 'network' && <NetworkGraph data={RAW_DATA} hoverId={hoverId} setHoverId={setHoverId} isDark={isDark} />}
-          {view === 'constraint' && <ConstraintAnalysis data={RAW_DATA} hoverId={hoverId} setHoverId={setHoverId} isDark={isDark} />}
-          {view === 'heatmap' && <GovernanceHeatmap data={RAW_DATA} isDark={isDark} />}
-          {view === 'programmes' && <ResearchProgrammes data={RAW_DATA} isDark={isDark} />}
-        </div>
-
-        {/* Hover detail card — right side */}
-        {hovered && (
-          <div style={{
-            width: 280, flexShrink: 0, padding: 14, background: t.hoverCard, borderRadius: 8,
-            border: `1px solid ${t.hoverBorder}`, fontSize: 13, lineHeight: 1.5,
-            position: 'sticky', top: 20,
-          }}>
-            <div style={{ fontWeight: 700, marginBottom: 4, color: t.heading }}>
-              #{hovered.id}: {hovered.question}
-            </div>
-            <div style={{ fontSize: 11, color: t.textMuted, lineHeight: 1.7 }}>
-              {hovered.ch}, p.{hovered.pg}<br />
-              Research: {hovered.resVal}<br />
-              Governance: {hovered.govVal}<br />
-              Risk: {hovered.risk}<br />
-              Rec: {hovered.recDetail}<br />
-              Constraint: {hovered.limType}
-            </div>
+          <div className="tabs" role="tablist" aria-label="Views of the evidence gaps" onKeyDown={onTabKeyDown}>
+            {VIEWS.map(v => (
+              <button
+                key={v.key}
+                ref={el => { tabRefs.current[v.key] = el; }}
+                type="button"
+                role="tab"
+                id={`tab-${v.key}`}
+                className="tab"
+                aria-selected={view === v.key}
+                aria-controls={view === v.key ? `panel-${v.key}` : undefined}
+                tabIndex={view === v.key ? 0 : -1}
+                onClick={() => selectView(v.key)}
+              >
+                {v.label}
+              </button>
+            ))}
           </div>
-        )}
+
+          <section className="panel" role="tabpanel" id={`panel-${view}`} aria-labelledby={`tab-${view}`} tabIndex={0}>
+            <h2>{current.title}</h2>
+            <p className="panel-note">{current.note}</p>
+
+            <div className={current.card ? 'view view--with-card' : 'view'}>
+              <div className="view-main">
+                {view === 'bubble' && <BubbleMatrix data={RAW_DATA} ui={ui} />}
+                {view === 'sankey' && <SankeyFlow data={RAW_DATA} />}
+                {view === 'network' && <NetworkGraph data={RAW_DATA} ui={ui} />}
+                {view === 'constraint' && <ConstraintAnalysis data={RAW_DATA} ui={ui} />}
+                {view === 'heatmap' && <GovernanceHeatmap data={RAW_DATA} />}
+                {view === 'programmes' && <ResearchProgrammes data={RAW_DATA} />}
+                {view === 'table' && <AllGapsTable data={RAW_DATA} />}
+              </div>
+              {current.card && (
+                <GapCard gap={shown} pinned={shown != null && pinnedId === shown.id} onUnpin={() => setPinnedId(null)} />
+              )}
+            </div>
+          </section>
+        </main>
+
+        <footer className="site-footer">
+          <p>A project of the <ExternalLink href={CLTR_URL}>Centre for Long-Term Resilience</ExternalLink>.</p>
+          <p><Citation />.</p>
+          <p>Visualisation by <a href="https://www.fady.phd">Dr Paul-Enguerrand Fady</a>.</p>
+        </footer>
       </div>
-    </div>
+    </>
   );
 }

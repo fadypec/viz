@@ -1,67 +1,69 @@
-import React from 'react';
-import { RISK_COLORS } from '../data';
+import React, { useMemo } from 'react';
+import { RISK_KEYS } from '../theme';
+import { plural, useRovingGaps } from '../utils';
+import { MarkerButton } from './GapMarker';
+import DataDetails, { GapNumbers, KeyboardHint } from './DataDetails';
 
-const RISK_ORDER = { 'Cat 1': 0, 'Cat 2': 1, 'Cat 3': 2, 'NA': 3 };
+export default function ConstraintAnalysis({ data, ui }) {
+  // Group by constraint, largest group first; within a group, by risk category.
+  const groups = useMemo(() => {
+    const map = {};
+    data.forEach(d => { (map[d.limType] = map[d.limType] || []).push(d); });
+    return Object.keys(map)
+      .sort((a, b) => map[b].length - map[a].length)
+      .map(type => ({
+        type,
+        items: [...map[type]].sort((a, b) => RISK_KEYS.indexOf(a.risk) - RISK_KEYS.indexOf(b.risk) || a.id - b.id),
+      }));
+  }, [data]);
 
-export default function ConstraintAnalysis({ data, hoverId, setHoverId, isDark }) {
-  // Group by limType, sorted descending by count
-  const groups = {};
-  data.forEach(d => {
-    if (!groups[d.limType]) groups[d.limType] = [];
-    groups[d.limType].push(d);
-  });
-  const sortedTypes = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
-
-  // Sort items within each group by risk category
-  sortedTypes.forEach(type => {
-    groups[type].sort((a, b) => (RISK_ORDER[a.risk] ?? 3) - (RISK_ORDER[b.risk] ?? 3));
-  });
-
-  const labelColor = isDark ? '#ccc' : '#444';
-  const countColor = isDark ? '#888' : '#999';
-  const borderColor = isDark ? '#333' : '#e8e8e8';
+  const ids = useMemo(() => groups.flatMap(g => g.items.map(d => d.id)), [groups]);
+  const roving = useRovingGaps(ids);
+  const top = groups[0];
+  const label = `${data.length} evidence gaps grouped by their main experimental constraint, in ${groups.length} groups. `
+    + `The largest is ${top.type}, with ${plural(top.items.length, 'gap')}.`;
 
   return (
-    <div style={{ maxWidth: 780 }}>
-      <h3 style={{ fontSize: 15, fontWeight: 700, textAlign: 'center', margin: '0 0 16px', color: isDark ? '#fff' : '#1a1a2e' }}>
-        Evidence Gaps by Experimental Constraint
-      </h3>
-      {sortedTypes.map(type => (
-        <div key={type} style={{
-          display: 'flex', alignItems: 'center', padding: '6px 0',
-          borderBottom: `1px solid ${borderColor}`,
-        }}>
-          <div style={{ width: 180, flexShrink: 0, fontSize: 12, fontWeight: 500, color: labelColor, textAlign: 'right', paddingRight: 14 }}>
-            {type}
+    <div>
+      <div ref={roving.ref} className="constraint-list" role="group" aria-label={label} onKeyDown={roving.onKeyDown}>
+        {groups.map(g => (
+          <div key={g.type} className="constraint-row">
+            <div className="constraint-name">
+              {g.type} <span className="constraint-count">{g.items.length}</span>
+            </div>
+            <div className="constraint-gaps">
+              {g.items.map(d => (
+                <MarkerButton key={d.id} d={d} ui={ui} tabStop={roving.tabStopId === d.id} onRove={roving.setRovingId} />
+              ))}
+            </div>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, flex: 1 }}>
-            {groups[type].map(d => (
-              <div
-                key={d.id}
-                onMouseEnter={() => setHoverId(d.id)}
-                onMouseLeave={() => setHoverId(null)}
-                style={{
-                  width: 22, height: 22, borderRadius: 4,
-                  background: RISK_COLORS[d.risk],
-                  border: d.recDetail === 'Yes - High Priority' ? `2.5px solid ${isDark ? '#fff' : '#222'}`
-                       : d.recDetail === 'Yes - Low Priority' ? `2.5px dashed ${isDark ? '#fff' : '#222'}`
-                       : '1px solid rgba(0,0,0,0.1)',
-                  opacity: hoverId == null ? 0.9 : hoverId === d.id ? 1 : 0.3,
-                  cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 8, fontWeight: 700, color: '#fff',
-                  transition: 'opacity 0.1s',
-                }}
-              >
-                {d.id}
-              </div>
+        ))}
+      </div>
+
+      <p className="chart-note">All {data.length} gaps are shown, each under the one constraint recorded for it.</p>
+      <KeyboardHint />
+
+      <DataDetails>
+        <table className="data">
+          <caption>Gaps by experimental constraint</caption>
+          <thead>
+            <tr>
+              <th scope="col">Constraint</th>
+              <th scope="col" className="num">Gaps</th>
+              <th scope="col">Gap numbers</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map(g => (
+              <tr key={g.type}>
+                <th scope="row">{g.type}</th>
+                <td className="num">{g.items.length}</td>
+                <td><GapNumbers items={[...g.items].sort((a, b) => a.id - b.id)} /></td>
+              </tr>
             ))}
-          </div>
-          <div style={{ width: 36, flexShrink: 0, fontSize: 11, color: countColor, textAlign: 'right', paddingLeft: 8 }}>
-            ({groups[type].length})
-          </div>
-        </div>
-      ))}
+          </tbody>
+        </table>
+      </DataDetails>
     </div>
   );
 }

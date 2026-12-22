@@ -1,228 +1,203 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import * as d3 from 'd3';
-import { CH_COLORS, CH_FULL, CHAPTERS } from '../data';
+import { CHAPTERS } from '../data';
+import { chapterLines, chapterName } from '../theme';
+import { plural, useElementWidth, useRovingGaps } from '../utils';
+import { ChartMarker } from './GapMarker';
+import DataDetails, { GapNumbers, KeyboardHint } from './DataDetails';
 
-const W = 800, H = 600;
-const NODE_R = 10;
+const CHAR_W = 7.2; // advance of the 12px mono face
+const LINE_H = 14;
 
-// Place label on the outside edge of a cluster, away from canvas center
-function labelOutside(svg, centroid, bbox, ch, isDark) {
-  const midX = W / 2, midY = H / 2;
-  const dx = centroid[0] - midX, dy = centroid[1] - midY;
-  const label = (CH_FULL[ch] || ch).replace('\n', ' ');
-  let lx, ly, anchor = 'middle';
-
-  // Pick the side of the bbox furthest from canvas center
-  if (Math.abs(dy) > Math.abs(dx)) {
-    // Vertical offset dominates — place above or below
-    lx = centroid[0];
-    ly = dy >= 0 ? bbox[3] + 16 : bbox[1] - 8;
-  } else {
-    // Horizontal offset dominates — place left or right
-    ly = centroid[1] + 4;
-    if (dx >= 0) {
-      lx = bbox[2] + 8;
-      anchor = 'start';
-    } else {
-      lx = bbox[0] - 8;
-      anchor = 'end';
-    }
-  }
-
-  svg.append('text')
-    .attr('x', lx).attr('y', ly)
-    .attr('text-anchor', anchor)
-    .attr('font-size', 10)
-    .attr('fill', CH_COLORS(ch))
-    .attr('opacity', 0.7)
-    .attr('font-weight', 600)
-    .text(label);
+function buildEdges(data) {
+  const ids = new Set(data.map(d => d.id));
+  const edges = [];
+  data.forEach(d => (d.links || []).forEach(t => { if (ids.has(t)) edges.push({ source: d.id, target: t }); }));
+  return edges;
 }
 
-export default function NetworkGraph({ data, hoverId, setHoverId, isDark }) {
-  const svgRef = useRef();
+// Wide layout: a force layout pulled towards one point per chapter. It is run to
+// completion before anything is drawn, so nothing ever moves on screen (and there
+// is nothing to switch off for people who prefer reduced motion).
+function layoutWide(data, edges) {
+  const W = 670, H = 690;
+  const nodes = data.map(d => ({ ...d }));
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const targets = {};
+  CHAPTERS.forEach((ch, i) => {
+    const angle = (i / CHAPTERS.length) * 2 * Math.PI - Math.PI / 2;
+    targets[ch] = { x: W / 2 + Math.cos(angle) * 205, y: H / 2 + 8 + Math.sin(angle) * 205 };
+  });
 
-  useEffect(() => {
-    const svg = d3.select(svgRef.current);
-    svg.selectAll('*').remove();
-    svg.attr('viewBox', `0 0 ${W} ${H}`);
+  const sim = d3.forceSimulation(nodes)
+    .force('charge', d3.forceManyBody().strength(-50))
+    .force('collision', d3.forceCollide(17))
+    .force('link', d3.forceLink(edges.map(e => ({ source: byId[e.source], target: byId[e.target] }))).distance(40).strength(0.3))
+    .force('clusterX', d3.forceX(d => targets[d.ch].x).strength(0.4))
+    .force('clusterY', d3.forceY(d => targets[d.ch].y).strength(0.4))
+    .stop();
+  for (let i = 0; i < 400; i++) sim.tick();
 
-    // Build edges from links arrays
-    const edges = [];
-    data.forEach(d => {
-      if (d.links) {
-        d.links.forEach(targetId => {
-          if (data.find(t => t.id === targetId)) {
-            edges.push({ source: d.id, target: targetId });
-          }
-        });
-      }
-    });
+  const pad = 44;
+  nodes.forEach(n => {
+    n.x = Math.max(pad, Math.min(W - pad, n.x));
+    n.y = Math.max(pad + 24, Math.min(H - pad - 24, n.y));
+  });
 
-    const nodes = data.map(d => ({ ...d, id: d.id }));
-    const nodeMap = {};
-    nodes.forEach(n => { nodeMap[n.id] = n; });
-
-    // Uniform node radius
-    const rScale = () => NODE_R;
-
-    // Assign chapter target positions in a circle around center
-    const chTargets = {};
-    const cx = W / 2, cy = H / 2, spread = 180;
-    CHAPTERS.forEach((ch, i) => {
-      const angle = (i / CHAPTERS.length) * 2 * Math.PI - Math.PI / 2;
-      chTargets[ch] = { x: cx + Math.cos(angle) * spread, y: cy + Math.sin(angle) * spread };
-    });
-
-    // Build link objects for d3
-    const simLinks = edges.map(e => ({ source: nodeMap[e.source], target: nodeMap[e.target] }));
-
-    const sim = d3.forceSimulation(nodes)
-      .force('charge', d3.forceManyBody().strength(-50))
-      .force('collision', d3.forceCollide(d => rScale(d) + 4))
-      .force('link', d3.forceLink(simLinks).distance(50).strength(0.3))
-      // Pull nodes toward their chapter cluster target
-      .force('clusterX', d3.forceX(d => chTargets[d.ch].x).strength(0.35))
-      .force('clusterY', d3.forceY(d => chTargets[d.ch].y).strength(0.35))
-      .stop();
-
-    for (let i = 0; i < 300; i++) sim.tick();
-
-    // Clamp positions within bounds
-    const pad = 40;
-    nodes.forEach(n => {
-      n.x = Math.max(pad, Math.min(W - pad, n.x));
-      n.y = Math.max(pad, Math.min(H - pad, n.y));
-    });
-
-    // Draw convex hulls per chapter
-    CHAPTERS.forEach(ch => {
-      const chNodes = nodes.filter(n => n.ch === ch);
-      if (chNodes.length === 0) return;
-
-      const centroid = [d3.mean(chNodes, n => n.x), d3.mean(chNodes, n => n.y)];
-      const hullPad = 35;
-
-      if (chNodes.length < 3) {
-        // For tiny clusters, draw a rounded ellipse
-        const rx = chNodes.length === 1 ? 30 : Math.max(30, (Math.max(...chNodes.map(n => n.x)) - Math.min(...chNodes.map(n => n.x))) / 2 + hullPad);
-        const ry = chNodes.length === 1 ? 30 : Math.max(30, (Math.max(...chNodes.map(n => n.y)) - Math.min(...chNodes.map(n => n.y))) / 2 + hullPad);
-        svg.append('ellipse')
-          .attr('cx', centroid[0]).attr('cy', centroid[1])
-          .attr('rx', rx).attr('ry', ry)
-          .attr('fill', CH_COLORS(ch))
-          .attr('fill-opacity', isDark ? 0.06 : 0.1)
-          .attr('stroke', CH_COLORS(ch))
-          .attr('stroke-opacity', isDark ? 0.2 : 0.3)
-          .attr('stroke-width', 1.5);
-
-        labelOutside(svg, centroid, [centroid[0] - rx, centroid[1] - ry, centroid[0] + rx, centroid[1] + ry], ch, isDark);
-        return;
-      }
-
-      const points = chNodes.map(n => [n.x, n.y]);
-      const hull = d3.polygonHull(points);
-      if (!hull) return;
-
-      // Expand hull outward
+  const hullPad = 27;
+  const line = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
+  const clusters = CHAPTERS.map(ch => {
+    const members = nodes.filter(n => n.ch === ch);
+    if (!members.length) return null;
+    const cx = d3.mean(members, n => n.x), cy = d3.mean(members, n => n.y);
+    const hull = members.length >= 3 ? d3.polygonHull(members.map(n => [n.x, n.y])) : null;
+    let path, top, bottom;
+    if (hull) {
       const expanded = hull.map(([x, y]) => {
-        const dx = x - centroid[0], dy = y - centroid[1];
+        const dx = x - cx, dy = y - cy;
         const len = Math.sqrt(dx * dx + dy * dy) || 1;
         return [x + (dx / len) * hullPad, y + (dy / len) * hullPad];
       });
-
-      // Draw smooth hull using cardinal closed curve
-      const lineGen = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
-
-      svg.append('path')
-        .attr('d', lineGen(expanded))
-        .attr('fill', CH_COLORS(ch))
-        .attr('fill-opacity', isDark ? 0.06 : 0.1)
-        .attr('stroke', CH_COLORS(ch))
-        .attr('stroke-opacity', isDark ? 0.2 : 0.3)
-        .attr('stroke-width', 1.5);
-
-      // Bounding box of expanded hull for label placement
-      const exXs = expanded.map(p => p[0]), exYs = expanded.map(p => p[1]);
-      const bbox = [Math.min(...exXs), Math.min(...exYs), Math.max(...exXs), Math.max(...exYs)];
-      labelOutside(svg, centroid, bbox, ch, isDark);
-    });
-
-    // Edges
-    edges.forEach(e => {
-      const s = e.source.id != null ? e.source : nodeMap[e.source];
-      const t = e.target.id != null ? e.target : nodeMap[e.target];
-      if (!s || !t) return;
-      svg.append('line')
-        .attr('x1', s.x).attr('y1', s.y)
-        .attr('x2', t.x).attr('y2', t.y)
-        .attr('stroke', isDark ? '#555' : '#bbb')
-        .attr('stroke-width', 1.5)
-        .attr('opacity', 0.5);
-    });
-
-    // Nodes
-    const nodeG = svg.selectAll('.node').data(nodes, d => d.id).enter().append('g')
-      .attr('class', 'node')
-      .attr('data-id', d => d.id)
-      .attr('transform', d => `translate(${d.x},${d.y})`)
-      .style('cursor', 'pointer')
-      .on('mouseenter', (e, d) => setHoverId(d.id))
-      .on('mouseleave', () => setHoverId(null));
-
-    nodeG.append('circle')
-      .attr('r', d => rScale(d))
-      .attr('fill', d => CH_COLORS(d.ch))
-      .attr('stroke', d => d.recDetail === 'Yes - High Priority' ? (isDark ? '#fff' : '#222')
-                         : d.recDetail === 'Yes - Low Priority' ? (isDark ? '#fff' : '#222')
-                         : (isDark ? '#222' : '#fff'))
-      .attr('stroke-width', d => d.recDetail?.startsWith('Yes') ? 2.5 : 1.5)
-      .attr('stroke-dasharray', d => d.recDetail === 'Yes - Low Priority' ? '4,2' : 'none')
-      .attr('opacity', 0.9);
-
-    nodeG.append('text')
-      .attr('text-anchor', 'middle')
-      .attr('dy', '0.35em')
-      .attr('font-size', 9)
-      .attr('fill', '#fff')
-      .attr('font-weight', 700)
-      .attr('pointer-events', 'none')
-      .text(d => d.id);
-
-    // Legend
-    const legX = W - 170, legY = 10;
-    const leg = svg.append('g').attr('transform', `translate(${legX},${legY})`);
-    const legBg = isDark ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.85)';
-    const legText = isDark ? '#ccc' : '#555';
-    const legStroke = isDark ? '#fff' : '#222';
-
-    leg.append('rect').attr('x', -8).attr('y', -6).attr('width', 168).attr('height', 62)
-      .attr('fill', legBg).attr('rx', 6).attr('stroke', isDark ? '#444' : '#ddd').attr('stroke-width', 0.5);
-
-    // High priority
-    leg.append('circle').attr('cx', 10).attr('cy', 12).attr('r', 7)
-      .attr('fill', '#aaa').attr('stroke', legStroke).attr('stroke-width', 2.5);
-    leg.append('text').attr('x', 24).attr('y', 16).attr('font-size', 10).attr('fill', legText).text('Rec\u2019d \u2014 High Priority');
-
-    // Low priority
-    leg.append('circle').attr('cx', 10).attr('cy', 34).attr('r', 7)
-      .attr('fill', '#aaa').attr('stroke', legStroke).attr('stroke-width', 2.5).attr('stroke-dasharray', '4,2');
-    leg.append('text').attr('x', 24).attr('y', 38).attr('font-size', 10).attr('fill', legText).text('Rec\u2019d \u2014 Low Priority');
-
-  }, [data, setHoverId, isDark]);
-
-  // Hover effect — update only, never redraw
-  useEffect(() => {
-    const svg = d3.select(svgRef.current);
-    svg.selectAll('.node').each(function(d) {
-      const g = d3.select(this);
-      g.select('circle').attr('opacity', hoverId == null ? 0.9 : d.id === hoverId ? 1 : 0.15);
-      g.select('text').attr('opacity', hoverId == null ? 1 : d.id === hoverId ? 1 : 0.15);
-    });
-    if (hoverId != null) {
-      svg.selectAll(`.node[data-id="${hoverId}"]`).raise();
+      path = line(expanded);
+      top = Math.min(...expanded.map(p => p[1]));
+      bottom = Math.max(...expanded.map(p => p[1]));
+    } else {
+      const xs = members.map(n => n.x), ys = members.map(n => n.y);
+      const rx = (Math.max(...xs) - Math.min(...xs)) / 2 + hullPad;
+      const ry = (Math.max(...ys) - Math.min(...ys)) / 2 + hullPad;
+      path = `M${cx - rx},${cy} a${rx},${ry} 0 1,0 ${rx * 2},0 a${rx},${ry} 0 1,0 ${-rx * 2},0Z`;
+      top = cy - ry; bottom = cy + ry;
     }
-  }, [hoverId]);
+    // Label above clusters in the top half and below those in the bottom half, kept inside the canvas.
+    const lines = chapterLines(ch).map((l, i) => (i === 0 ? `${ch} · ${l}` : l));
+    const half = (Math.max(...lines.map(l => l.length)) * CHAR_W) / 2;
+    const above = cy < H / 2;
+    return {
+      ch, path, lines,
+      labelX: Math.max(half + 2, Math.min(W - half - 2, cx)),
+      labelY: above ? top - 8 - (lines.length - 1) * LINE_H : bottom + 16,
+      anchor: 'middle',
+    };
+  }).filter(Boolean);
 
-  return <svg ref={svgRef} style={{ width: '100%', maxWidth: W, display: 'block' }} />;
+  return { W, H, nodes, clusters, byId, curved: false };
+}
+
+// Narrow layout: one labelled band per chapter, gaps in rows, so markers keep a
+// usable size on a phone.
+function layoutNarrow(data) {
+  const W = 320, pitchX = 32, pitchY = 38, side = 8;
+  const perRow = Math.floor((W - side * 2) / pitchX);
+  const nodes = [];
+  const clusters = [];
+  let y = 0;
+  CHAPTERS.forEach(ch => {
+    const members = data.filter(d => d.ch === ch);
+    if (!members.length) return;
+    const rows = Math.ceil(members.length / perRow);
+    const labelY = y + 14;
+    const top = y + 22;
+    const h = rows * pitchY + 6;
+    members.forEach((d, i) => {
+      nodes.push({ ...d, x: side + pitchX / 2 + (i % perRow) * pitchX, y: top + 3 + pitchY / 2 + Math.floor(i / perRow) * pitchY });
+    });
+    clusters.push({
+      ch, lines: [`${ch} · ${chapterName(ch)}`], labelX: 2, labelY, anchor: 'start',
+      path: `M5,${top} H${W - 5} a5,5 0 0 1 5,5 V${top + h - 5} a5,5 0 0 1 -5,5 H5 a5,5 0 0 1 -5,-5 V${top + 5} a5,5 0 0 1 5,-5Z`,
+    });
+    y = top + h + 14;
+  });
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  return { W, H: y - 12, nodes, clusters, byId, curved: true };
+}
+
+function edgePath(s, t, curved) {
+  if (!curved) return `M${s.x},${s.y}L${t.x},${t.y}`;
+  // Arc over the row so a link is not hidden behind the markers between its ends.
+  const dx = t.x - s.x, dy = t.y - s.y;
+  const len = Math.sqrt(dx * dx + dy * dy) || 1;
+  if (len < 34) return `M${s.x},${s.y}L${t.x},${t.y}`;
+  const bulge = Math.min(26, 12 + len * 0.12);
+  const sign = dx >= 0 ? 1 : -1;
+  const mx = (s.x + t.x) / 2 + (dy / len) * bulge * sign;
+  const my = (s.y + t.y) / 2 - (dx / len) * bulge * sign;
+  return `M${s.x},${s.y}Q${mx},${my} ${t.x},${t.y}`;
+}
+
+export default function NetworkGraph({ data, ui }) {
+  const [wrapRef, width] = useElementWidth();
+  const narrow = width != null && width < 520;
+
+  const edges = useMemo(() => buildEdges(data), [data]);
+  const layout = useMemo(() => (narrow ? layoutNarrow(data) : layoutWide(data, edges)), [data, edges, narrow]);
+  const ids = useMemo(() => data.map(d => d.id), [data]);
+  const roving = useRovingGaps(ids);
+
+  const linked = new Set(edges.flatMap(e => [e.source, e.target]));
+  const counts = CHAPTERS.map(ch => ({ ch, n: data.filter(d => d.ch === ch).length })).sort((a, b) => b.n - a.n);
+  const label = `${data.length} evidence gaps grouped into ${CHAPTERS.length} chapters, with lines for the ${edges.length} cross-references between ${linked.size} of them. `
+    + `${counts[0].ch} (${chapterName(counts[0].ch)}) has the most gaps, ${counts[0].n}.`;
+
+  return (
+    <div ref={wrapRef}>
+      <svg
+        ref={roving.ref}
+        className={narrow ? 'chart chart--narrow' : 'chart'}
+        viewBox={`0 0 ${layout.W} ${layout.H}`}
+        role="group"
+        aria-label={label}
+        onKeyDown={roving.onKeyDown}
+        style={{ maxWidth: narrow ? 420 : 760 }}
+      >
+        <g aria-hidden="true">
+          {layout.clusters.map(c => <path key={c.ch} className="cluster" d={c.path} />)}
+          {edges.map(e => {
+            const s = layout.byId[e.source], t = layout.byId[e.target];
+            const on = ui.shownId === e.source || ui.shownId === e.target;
+            return <path key={`${e.source}-${e.target}`} className={on ? 'edge is-on' : 'edge'} d={edgePath(s, t, layout.curved)} />;
+          })}
+          {layout.clusters.map(c => c.lines.map((l, i) => (
+            <text key={`${c.ch}-${i}`} className="halo" x={c.labelX} y={c.labelY + i * LINE_H} textAnchor={c.anchor}>{l.toUpperCase()}</text>
+          )))}
+        </g>
+        {layout.nodes.map(n => (
+          <ChartMarker key={n.id} d={n} x={n.x} y={n.y} ui={ui} tabStop={roving.tabStopId === n.id} onRove={roving.setRovingId} />
+        ))}
+      </svg>
+
+      <p className="chart-note">
+        All {data.length} gaps are shown. Each shaded area is one chapter of the Technical Report; a line joins two gaps where one explicitly cross-refers to the other.
+      </p>
+      <KeyboardHint />
+
+      <DataDetails>
+        <table className="data">
+          <caption>Gaps and cross-references by chapter</caption>
+          <thead>
+            <tr>
+              <th scope="col">Chapter</th>
+              <th scope="col" className="num">Gaps</th>
+              <th scope="col">Gap numbers</th>
+              <th scope="col">Cross-references</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CHAPTERS.map(ch => {
+              const members = data.filter(d => d.ch === ch);
+              const refs = edges.filter(e => layout.byId[e.source].ch === ch);
+              return (
+                <tr key={ch}>
+                  <th scope="row">{ch}: {chapterName(ch)}</th>
+                  <td className="num">{members.length}</td>
+                  <td><GapNumbers items={members} /></td>
+                  <td>{refs.length ? refs.map(e => `${e.source} to ${e.target}`).join('; ') : 'None'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="chart-note">{plural(edges.length, 'cross-reference')} in total; each is listed under the chapter of the gap that makes it.</p>
+      </DataDetails>
+    </div>
+  );
 }
