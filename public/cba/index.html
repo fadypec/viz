@@ -1576,8 +1576,9 @@ draw(13, function viz13() {
 
   const data = [
     { year: 2007, value: 0.95, type: 'actual' },
-    { year: 2015, value: 1.8, type: 'actual' },
-    { year: 2020, value: 2.8, type: 'actual' },
+    // 2015 and 2020 are not given in the report, so they are not labelled "actual".
+    { year: 2015, value: 1.8, type: 'actual', unlabelled: true },
+    { year: 2020, value: 2.8, type: 'actual', unlabelled: true },
     { year: 2025, value: 5.0, type: 'actual' },
   ];
   // Projected growth (conservative ~7% CAGR)
@@ -1613,7 +1614,7 @@ draw(13, function viz13() {
   actual.forEach((d, i) => {
     tipMark(svg.append('circle').attr('cx', x(d.year)).attr('cy', y(d.value)).attr('r', 4.5)
       .attr('fill', P.benefit).attr('stroke', P.ground).attr('stroke-width', 1.5),
-      `<b>${d.year}</b><br>$${d.value}B (actual)`);
+      `<b>${d.year}</b><br>$${d.value}B${d.unlabelled ? '' : ' (actual)'}`);
     txt(svg, 'num halo', i === 0 ? 8 : x(d.year), y(d.value) - 10, `$${d.value}B`, i === 0 ? 'start' : 'middle');
   });
 
@@ -1622,7 +1623,7 @@ draw(13, function viz13() {
 
   addTable(13, 'Global synthetic nucleic acid market size, USD billions. Years after 2025 are projected at about 7% growth a year.',
     ['Year', 'Market size', 'Basis'],
-    data.map(d => [String(d.year), `$${d.type === 'actual' ? d.value : d.value.toFixed(1)}B`, d.type === 'actual' ? 'Actual' : 'Projected']));
+    data.map(d => [String(d.year), `$${d.type === 'actual' ? d.value : d.value.toFixed(1)}B`, d.unlabelled ? '' : d.type === 'actual' ? 'Actual' : 'Projected']));
 });
 
 // =====================================================================
