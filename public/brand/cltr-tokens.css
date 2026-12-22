@@ -1,0 +1,103 @@
+/*
+ * CLTR brand tokens for every page on this site.
+ * Values are taken from the CLTR Design System (2026 brand). Change them here, not in the pages.
+ *
+ * FONTS. CLTR's own typefaces (Publico Headline, TT Hoves Pro, TT Hoves Pro Mono) are licensed
+ * for CLTR's own domains only, and their files must not be put in a public repository. Until this
+ * site is on a CLTR domain it uses the substitutes the design system names: Newsreader,
+ * Plus Jakarta Sans and IBM Plex Mono. When the site moves, this is the one file to change:
+ * swap the @import below for @font-face rules pointing at the licensed files; the font stacks
+ * already list the brand faces first.
+ */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap");
+
+:root {
+  /* Primary palette */
+  --cream: #fcf9f2;          /* page background */
+  --dark-cream: #ede9dd;     /* panels, table title rows */
+  --dark-cream-70: #f3f1e9;  /* alternate rows, highlighted rows */
+  --white: #ffffff;
+  --stone: #c7c4b7;          /* inactive controls only; never text */
+  --stone-70: #d8d6cd;       /* hairlines on cream */
+  --stone-40: #e9e7e2;       /* hairlines on white */
+  --navy: #061927;           /* text; dark surfaces */
+  --navy-70: #515e68;        /* secondary text (6.3:1 on cream) */
+  --navy-40: #9ba3a9;        /* grid lines and decoration only; never body text */
+
+  /* Accents: used sparingly */
+  --blue: #0570ba;           /* links, primary buttons, general accent (4.95:1 on cream) */
+  --blue-10: #e1f3ff;
+  --green: #15885a;          /* Biosecurity accent: text only at 24px+ */
+  --green-10: #e8fcf5;
+  --red: #650036;            /* AI accent */
+  --red-10: #fff0f8;
+  --yellow: #dc9e00;         /* Risk Management accent: never small text */
+  --yellow-10: #fff6e1;
+
+  /* Data colours: charts only. Strong / mid / light. */
+  --data-green: #00d08b;   --data-green-mid: #1fe0b9;   --data-green-light: #b4eedd;
+  --data-teal: #1b8497;    --data-teal-mid: #42e3e8;    --data-teal-light: #93e0ea;
+  --data-olive: #90851b;   --data-olive-mid: #c5ae26;   --data-olive-light: #c8c294;
+  --data-orange: #fb8a00;  --data-orange-mid: #ffac46;  --data-orange-light: #feca89;
+  --data-red: #d33131;     --data-red-mid: #fc6d6d;     --data-red-light: #ffaeae;   /* negatives and warnings */
+  --data-purple: #6d597a;  --data-purple-mid: #8f71a7;  --data-purple-light: #b7adbd;
+
+  /* Roles */
+  --surface: var(--cream);
+  --surface-raised: var(--dark-cream);
+  --ink: var(--navy);
+  --ink-secondary: var(--navy-70);
+  --border: var(--stone-70);
+  --link: var(--blue);
+  --focus: var(--blue);
+
+  /* Type */
+  --font-display: "Publico Headline", "Newsreader", Georgia, "Times New Roman", serif;
+  --font-text: "TT Hoves Pro", "Plus Jakarta Sans", Arial, Helvetica, system-ui, sans-serif;
+  --font-mono: "TT Hoves Pro Mono", "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+  /* Layout */
+  --margin: 40px;
+  --gutter: 20px;
+  --reading-column: 670px;
+  --radius-frame: 5px;
+}
+
+/* Shared building blocks */
+.cltr-tag {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--blue);
+}
+
+.cltr-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--navy);
+  color: var(--cream);
+  padding: 10px 16px;
+  font-family: var(--font-text);
+  font-size: 14px;
+  z-index: 1000;
+}
+.cltr-skip:focus { left: 0; }
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
