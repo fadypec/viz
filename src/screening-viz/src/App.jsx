@@ -1,280 +1,258 @@
-import React, { useState, useMemo } from 'react';
-import { RAW_DATA, CATEGORIES, REGULATIONS } from './data';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { RAW_DATA } from './data';
 import { searchAgents } from './utils';
+import {
+  CATEGORY_KEYS, SOURCES, SOURCE_KEYS, SOURCE_LINKS, TOTAL_AGENTS,
+  categoryLabel, agentsPhrase, joinList, countMatrix,
+} from './theme';
 
-// Import visualization components
-import CategoryMatrix from './components/CategoryMatrix';
-import RegulationOverlaps from './components/RegulationOverlaps';
+import CountsTable from './components/CountsTable';
+import SourceLists from './components/SourceLists';
 import AgentTable from './components/AgentTable';
 import SummaryStats from './components/SummaryStats';
 
-const VIEWS = {
-  'matrix': 'Category Matrix',
-  'overlaps': 'Regulation Overlaps',
-  'table': 'Agent Table',
-  'stats': 'Summary Stats'
-};
+const TABS = [
+  { id: 'counts', label: 'Counts by category' },
+  { id: 'lists', label: 'Agents by source list' },
+  { id: 'agents', label: 'Agent table' },
+  { id: 'summary', label: 'Summary' },
+];
+
+const FULL_COUNTS = countMatrix(RAW_DATA);
+
+function tabFromHash() {
+  const id = window.location.hash.replace('#', '');
+  return TABS.some((t) => t.id === id) ? id : 'counts';
+}
 
 export default function App() {
-  const [view, setView] = useState('matrix');
+  const [tab, setTab] = useState(tabFromHash);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [regulationFilter, setRegulationFilter] = useState('all');
-  const [hoverId, setHoverId] = useState(null);
+  const [sourceFilter, setSourceFilter] = useState('all');
+  const tabRefs = useRef({});
+  const focusPanelTitle = useRef(false);
 
-  // Filter data based on search and filters
-  const filteredData = useMemo(() => {
-    let data = RAW_DATA;
+  // Agents matching the search box only (the counts table uses this, so it keeps its full shape).
+  const searchedData = useMemo(() => searchAgents(RAW_DATA, searchTerm), [searchTerm]);
 
-    // Apply search
-    data = searchAgents(data, searchTerm);
+  // Agents matching the search box and both menus.
+  const filteredData = useMemo(() => searchedData.filter((d) =>
+    (categoryFilter === 'all' || d.category === categoryFilter) &&
+    (sourceFilter === 'all' || d.regulationShort === sourceFilter)
+  ), [searchedData, categoryFilter, sourceFilter]);
 
-    // Apply category filter
-    if (categoryFilter !== 'all') {
-      data = data.filter(d => d.category === categoryFilter);
+  const filtersActive = searchTerm.trim() !== '' || categoryFilter !== 'all' || sourceFilter !== 'all';
+
+  const selectTab = useCallback((id) => {
+    setTab(id);
+    window.history.replaceState(null, '', `#${id}`);
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // After a count is chosen in the counts table, move focus to the agent table heading.
+  useEffect(() => {
+    if (focusPanelTitle.current) {
+      focusPanelTitle.current = false;
+      const title = document.getElementById(`title-${tab}`);
+      if (title) title.focus();
     }
+  }, [tab, categoryFilter, sourceFilter]);
 
-    // Apply regulation filter
-    if (regulationFilter !== 'all') {
-      data = data.filter(d => d.regulationShort === regulationFilter);
-    }
+  const onTabKeyDown = (e) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    let next = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TABS.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    selectTab(TABS[next].id);
+    tabRefs.current[TABS[next].id]?.focus();
+  };
 
-    return data;
-  }, [searchTerm, categoryFilter, regulationFilter]);
+  const showInAgentTable = (category, source) => {
+    setCategoryFilter(category);
+    setSourceFilter(source);
+    focusPanelTitle.current = true;
+    selectTab('agents');
+  };
 
-  // Get unique categories and regulations for filters
-  const categories = Object.keys(CATEGORIES);
-  const regulations = Object.keys(REGULATIONS);
+  const clearFilters = () => {
+    setSearchTerm('');
+    setCategoryFilter('all');
+    setSourceFilter('all');
+  };
 
-  // Find hovered item
-  const hoveredItem = hoverId ? RAW_DATA.find(d => d.id === hoverId) : null;
+  const sourceNames = joinList(SOURCE_KEYS);
+  const currentVersions = SOURCES.filter((s) => SOURCE_LINKS[s.key]);
 
   return (
-    <div style={{
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      maxWidth: '1400px',
-      margin: '0 auto',
-      padding: '20px',
-      backgroundColor: '#f8f9fa'
-    }}>
-      {/* Header */}
-      <div style={{ marginBottom: '30px' }}>
-        <h1 style={{
-          fontSize: '2.5rem',
-          fontWeight: '700',
-          color: '#2c3e50',
-          marginBottom: '8px'
-        }}>
-          UK Screening Guidance
-        </h1>
-        <p style={{
-          fontSize: '1.1rem',
-          color: '#7f8c8d',
-          marginBottom: '20px'
-        }}>
-          Interactive explorer of {RAW_DATA.length} biological agents and toxins across UK regulatory frameworks
-        </p>
+    <>
+      <a className="cltr-skip" href="#main">Skip to content</a>
 
-        {/* Controls */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr auto auto auto',
-          gap: '15px',
-          alignItems: 'end'
-        }}>
-          {/* Search */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.9rem', color: '#495057', marginBottom: '5px' }}>
-              Search agents:
-            </label>
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by agent name, category, or regulation..."
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                border: '1px solid #dee2e6',
-                borderRadius: '6px',
-                fontSize: '0.9rem'
-              }}
-            />
-          </div>
-
-          {/* Category filter */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.9rem', color: '#495057', marginBottom: '5px' }}>
-              Category:
-            </label>
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              style={{
-                padding: '8px 12px',
-                border: '1px solid #dee2e6',
-                borderRadius: '6px',
-                fontSize: '0.9rem',
-                backgroundColor: 'white'
-              }}
-            >
-              <option value="all">All Categories</option>
-              {categories.map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Regulation filter */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.9rem', color: '#495057', marginBottom: '5px' }}>
-              Regulation:
-            </label>
-            <select
-              value={regulationFilter}
-              onChange={(e) => setRegulationFilter(e.target.value)}
-              style={{
-                padding: '8px 12px',
-                border: '1px solid #dee2e6',
-                borderRadius: '6px',
-                fontSize: '0.9rem',
-                backgroundColor: 'white'
-              }}
-            >
-              <option value="all">All Regulations</option>
-              {regulations.map(reg => (
-                <option key={reg} value={reg}>{reg}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Results count */}
-          <div style={{
-            padding: '8px 12px',
-            backgroundColor: '#e3f2fd',
-            borderRadius: '6px',
-            fontSize: '0.9rem',
-            color: '#1565c0',
-            fontWeight: '600'
-          }}>
-            {filteredData.length} agents
+      <header>
+        <div className="site-strip">
+          <div className="wrap site-strip-inner">
+            <a className="logo-link" href="https://www.longtermresilience.org/">
+              <img src="/brand/cltr-logo-navy.svg" alt="The Centre for Long-Term Resilience" width="168" height="40" />
+            </a>
+            <a href="/">All visualisations</a>
           </div>
         </div>
-      </div>
-
-      {/* View tabs */}
-      <div style={{
-        display: 'flex',
-        borderBottom: '2px solid #e9ecef',
-        marginBottom: '25px'
-      }}>
-        {Object.entries(VIEWS).map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setView(key)}
-            style={{
-              padding: '12px 20px',
-              border: 'none',
-              backgroundColor: view === key ? '#007bff' : 'transparent',
-              color: view === key ? 'white' : '#6c757d',
-              fontWeight: view === key ? '600' : '400',
-              fontSize: '0.9rem',
-              cursor: 'pointer',
-              borderRadius: '6px 6px 0 0',
-              marginRight: '2px'
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Main visualization */}
-      <div style={{
-        backgroundColor: 'white',
-        borderRadius: '8px',
-        boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-        padding: '20px',
-        minHeight: '600px'
-      }}>
-        {view === 'matrix' && (
-          <CategoryMatrix
-            data={filteredData}
-            hoverId={hoverId}
-            setHoverId={setHoverId}
-          />
-        )}
-        {view === 'overlaps' && (
-          <RegulationOverlaps
-            data={filteredData}
-            hoverId={hoverId}
-            setHoverId={setHoverId}
-          />
-        )}
-        {view === 'table' && (
-          <AgentTable
-            data={filteredData}
-            hoverId={hoverId}
-            setHoverId={setHoverId}
-          />
-        )}
-        {view === 'stats' && (
-          <SummaryStats data={filteredData} />
-        )}
-      </div>
-
-      {/* Hover detail card */}
-      {hoveredItem && (
-        <div style={{
-          position: 'fixed',
-          bottom: '20px',
-          right: '20px',
-          backgroundColor: 'white',
-          border: '1px solid #dee2e6',
-          borderRadius: '8px',
-          padding: '15px',
-          maxWidth: '350px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-          zIndex: 1000
-        }}>
-          <button
-            onClick={() => setHoverId(null)}
-            style={{
-              position: 'absolute',
-              top: '10px',
-              right: '10px',
-              background: 'none',
-              border: 'none',
-              fontSize: '1.2rem',
-              color: '#6c757d',
-              cursor: 'pointer'
-            }}
-          >
-            ×
-          </button>
-          <h4 style={{
-            margin: '0 0 10px 0',
-            color: '#2c3e50',
-            fontSize: '1rem',
-            fontWeight: '600',
-            lineHeight: '1.3',
-            paddingRight: '20px'
-          }}>
-            {hoveredItem.agent}
-          </h4>
-          <div style={{ fontSize: '0.85rem', color: '#6c757d', lineHeight: '1.4' }}>
-            <p style={{ margin: '5px 0' }}>
-              <strong>Category:</strong> {hoveredItem.category}
-            </p>
-            <p style={{ margin: '5px 0' }}>
-              <strong>Regulation:</strong> {hoveredItem.regulationShort}
-            </p>
-            <p style={{ margin: '5px 0', fontSize: '0.8rem', color: '#868e96' }}>
-              ID: {hoveredItem.id}
-            </p>
-          </div>
+        <div className="wrap intro">
+          <p className="cltr-tag">Biosecurity · Data explorer</p>
+          <h1>
+            Biological agents and toxins listed under <em>four UK regulatory frameworks</em>
+          </h1>
+          <p className="subtitle">
+            Search and filter {TOTAL_AGENTS} agents collated by the Centre for Long-Term Resilience
+            from {sourceNames}. This is a CLTR compilation made to support UK screening guidance
+            implementation. It is not the official guidance.
+          </p>
         </div>
-      )}
-    </div>
+      </header>
+
+      <main id="main" tabIndex={-1}>
+        <div className="wrap">
+          <form className="controls" role="search" aria-label="Filter agents" onSubmit={(e) => e.preventDefault()}>
+            <div className="field field-search">
+              <label htmlFor="agent-search">Search agents</label>
+              <input
+                id="agent-search"
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Name, category or list"
+                autoComplete="off"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="category-filter">Category</label>
+              <select
+                id="category-filter"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+              >
+                <option value="all">All categories</option>
+                {CATEGORY_KEYS.map((c) => (
+                  <option key={c} value={c}>{categoryLabel(c)} ({FULL_COUNTS.byCategory[c]})</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="source-filter">Source list</label>
+              <select
+                id="source-filter"
+                value={sourceFilter}
+                onChange={(e) => setSourceFilter(e.target.value)}
+              >
+                <option value="all">All source lists</option>
+                {SOURCES.map((s) => (
+                  <option key={s.key} value={s.key}>{s.key} ({s.count})</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="controls-status">
+              <p role="status" aria-live="polite" aria-atomic="true">
+                Showing <strong>{filteredData.length}</strong> of {agentsPhrase(TOTAL_AGENTS)}
+              </p>
+              {filtersActive && (
+                <button type="button" className="button-quiet" onClick={clearFilters}>
+                  Clear search and filters
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div className="tabs" role="tablist" aria-label="Views of the data" onKeyDown={onTabKeyDown}>
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                ref={(el) => { tabRefs.current[t.id] = el; }}
+                type="button"
+                role="tab"
+                id={`tab-${t.id}`}
+                className="tab"
+                aria-selected={tab === t.id}
+                aria-controls={`panel-${t.id}`}
+                tabIndex={tab === t.id ? 0 : -1}
+                onClick={() => selectTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {TABS.map((t) => (
+            <section
+              key={t.id}
+              role="tabpanel"
+              id={`panel-${t.id}`}
+              aria-labelledby={`tab-${t.id}`}
+              className="panel"
+              tabIndex={0}
+              hidden={tab !== t.id}
+            >
+              {tab === t.id && t.id === 'counts' && (
+                <CountsTable
+                  data={searchedData}
+                  searchTerm={searchTerm.trim()}
+                  category={categoryFilter}
+                  source={sourceFilter}
+                  onSelect={showInAgentTable}
+                />
+              )}
+              {tab === t.id && t.id === 'lists' && (
+                <SourceLists data={filteredData} filtersActive={filtersActive} />
+              )}
+              {tab === t.id && t.id === 'agents' && (
+                <AgentTable data={filteredData} />
+              )}
+              {tab === t.id && t.id === 'summary' && (
+                <SummaryStats data={filteredData} filtersActive={filtersActive} />
+              )}
+            </section>
+          ))}
+        </div>
+      </main>
+
+      <footer className="site-footer">
+        <div className="wrap">
+          <p>
+            A project of <a href="https://www.longtermresilience.org/">the Centre for Long-Term Resilience</a>.
+            Collated by CLTR to support UK screening guidance implementation.
+            Visualisation by <a href="https://www.fady.phd">Dr Paul-Enguerrand Fady</a>.
+          </p>
+          <p>Sources, with the edition or year recorded in the dataset:</p>
+          <ul>
+            {SOURCES.map((s) => (
+              <li key={s.key}>{s.fullName}: {agentsPhrase(s.count)}</li>
+            ))}
+          </ul>
+          <p>
+            These lists are amended from time to time, so the current versions can differ from the
+            editions used here.
+            {currentVersions.length > 0 && ' For the current text, see '}
+            {currentVersions.map((s, i) => (
+              <React.Fragment key={s.key}>
+                {i > 0 && (i === currentVersions.length - 1 ? ' and ' : ', ')}
+                <a href={SOURCE_LINKS[s.key].url}>{SOURCE_LINKS[s.key].label}</a>
+              </React.Fragment>
+            ))}
+            {currentVersions.length > 0 && '.'}
+          </p>
+        </div>
+      </footer>
+    </>
   );
 }

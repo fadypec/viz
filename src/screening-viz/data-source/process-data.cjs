@@ -56,6 +56,12 @@ if (skipped.length) {
 function categorizeAgent(agent) {
   const lowerAgent = agent.toLowerCase();
 
+  // The export-control entry for genetically modified organisms and genetic
+  // elements names viruses, bacteria and toxins but is none of them.
+  if (lowerAgent.includes('genetically-modified organism') || lowerAgent.includes('genetic element')) {
+    return 'Genetic element';
+  }
+
   // Organisms named for the toxin they make are bacteria, not toxins
   // (for example "Clostridium baratii, botulinum neurotoxin producing strains").
   if (/toxin[- ]producing|producing (strains|types)/.test(lowerAgent)) {
@@ -141,7 +147,7 @@ function categorizeAgent(agent) {
   }
 
   if (lowerAgent.includes('genetically-modified') || lowerAgent.includes('genetic element')) {
-    return 'GMO/Genetic';
+    return 'Genetic element';
   }
 
   return 'Other';
@@ -178,8 +184,7 @@ const processedData = data.map((item, index) => ({
 const stats = {
   totalAgents: processedData.length,
   byCategory: {},
-  byRegulation: {},
-  overlaps: {}
+  byRegulation: {}
 };
 
 processedData.forEach(item => {
@@ -207,7 +212,7 @@ export const CATEGORIES = {
   "Parasite": "Parasites",
   "Prion": "Prions",
   "Viroid": "Viroids",
-  "GMO/Genetic": "GMO/Genetic",
+  "Genetic element": "Genetic elements",
   "Other": "Other"
 };
 
@@ -216,25 +221,6 @@ export const REGULATIONS = {
   "SAPO 2008": "Specified Animal\\nPathogens Order\\n2008",
   "Approved List 2023": "Approved List of\\nBiological Agents\\n(2023)",
   "Export Controls 2024": "UK Strategic\\nExport Controls\\n(2024)"
-};
-
-export const REGULATION_COLORS = {
-  "ATCSA 2001": "#e74c3c",
-  "SAPO 2008": "#f39c12",
-  "Approved List 2023": "#3498db",
-  "Export Controls 2024": "#9b59b6"
-};
-
-export const CATEGORY_COLORS = {
-  "Virus": "#e74c3c",
-  "Bacteria": "#2ecc71",
-  "Toxin": "#e67e22",
-  "Fungus": "#8e44ad",
-  "Parasite": "#f1c40f",
-  "Prion": "#34495e",
-  "Viroid": "#1abc9c",
-  "GMO/Genetic": "#e91e63",
-  "Other": "#95a5a6"
 };
 
 export const STATS = ${JSON.stringify(stats, null, 2)};
